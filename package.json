@@ -1,0 +1,7 @@
+{
+  "name": "your-hearths-landing-page",
+  "private": true,
+  "scripts": {
+    "dev": "node serve.js"
+  }
+}
