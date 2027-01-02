@@ -142,7 +142,10 @@ nav .btn{flex:none;white-space:nowrap;min-height:44px;padding:10px 16px!importan
 .part-than>#chatos,.part-than>#tinh-nang,.part-than>#tinh-thu{padding-block:var(--yh-section);border-radius:0}
 .part-than>#chatos{padding-top:clamp(58px,7vw,100px);border-radius:var(--yh-radius-lg) var(--yh-radius-lg) 0 0}
 .part-than>#tinh-nang,.part-than>#tinh-thu{border-top:1px solid var(--yh-border-soft)}
-section#chatos,section#tinh-nang,section#tinh-thu{background:rgba(7,19,38,.76)!important}
+/* Nền các mục nằm dưới lớp tia sáng (.part-bg), không phủ lên tia: màu tia giữ trong và hai mép trang liền một màu. */
+section#chatos,section#tinh-nang,section#tinh-thu,#bat-dau.ft{background:none!important}
+.part-than>#tinh-nang,.part-than>#tinh-thu{border-top-color:transparent}
+.part-than>.part-bg{background:linear-gradient(rgba(7,19,38,.60),rgba(7,19,38,.74) 320px),linear-gradient(#081a48,#0a1c4a 50%,#071233)}
 .tools-intro{max-width:760px;text-align:center;margin:0 auto var(--yh-gap-5)}
 #chatos .tools-intro .duo-sub{font-size:var(--yh-type-base);line-height:1.75;margin-top:12px}
 .tools-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--yh-gap-3);align-items:stretch}

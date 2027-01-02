@@ -22,13 +22,13 @@ introReady.then(()=>{
   });
 });
 
-/* Dòng chảy ánh sáng 3D (WebGL2) chạy suốt trang.
-   Mỗi sợi là một đường cong trong không gian: t<0 lao từ xa phía trên về điểm lửa ở hero,
-   t>0 đi theo chiều cuộn, uốn lượn sau từng mục; mỗi lần chạm mép trang thì tụ thành một điểm lửa,
-   lần cuối tụ lại dưới form đăng ký cuối trang.
-   Canvas cố định theo màn hình; mỗi khung hình chỉ vẽ đoạn đang nhìn thấy. */
+/* Tia sáng nền (WebGL2).
+   Mỗi "quạt tia" là một chùm tia xếp thứ tự giữa hai đường cong mép A và B: từ vài bó, mỗi bó tách dần thành nhiều tia mảnh.
+   Đầu trang: hai quạt tỏa ra từ đốm lửa, trên và dưới điện thoại. Giữa trang: mỗi khoảng trống giữa hai mục có một quạt đi ngang.
+   Cuối trang: hai cánh tia chụm về nút. Tia chỉ đi qua khoảng trống và tự mờ đi khi tới gần chữ.
+   Canvas cố định theo màn hình; mỗi khung hình chỉ vẽ các quạt đang nhìn thấy. */
 (()=>{
-  const cv=$('#page-flow'),hero=$('.hero'),panel=$('#ai-stage'),cta=$('#hero-cta'),endBtn=$('#bat-dau .btn');
+  const cv=$('#page-flow'),cta=$('#hero-cta'),endBtn=$('#bat-dau .btn');
   let booted=false,bootPending=false;
   function boot(){
     bootPending=false;
@@ -40,158 +40,84 @@ introReady.then(()=>{
   let gl;
   try{gl=cv.getContext('webgl2',{alpha:true,premultipliedAlpha:true,antialias:false,powerPreference:'low-power'})}catch{return}
   if(!gl)return; // không có WebGL2: trang vẫn dùng nền màu sẵn có
-  const N=128,KN=8,SEG=184,MAX=640,DROP=.8, // DROP: số đơn vị đi xuống ứng với t=1
-    GAP=2.4,PACE=.26; // luồng sáng: khoảng cách giữa hai luồng và tốc độ chạy (đơn vị t, t mỗi giây)
-  // Màu logo theo vị trí dọc trang: xanh dương, xanh ngọc, xanh lá, vàng rồi quay về. uTime đẩy cả dải đổi màu chậm
-  const HUE=`
-  vec3 hue(float x){
-    x=1.-abs(fract(x*.47+uTime*.012)*2.-1.);
-    vec3 c=mix(vec3(.07,.30,1.),vec3(.04,.66,.98),smoothstep(.20,.42,x));
-    c=mix(c,vec3(.10,.84,.50),smoothstep(.40,.58,x));c=mix(c,vec3(.62,.88,.20),smoothstep(.60,.74,x));
-    return mix(c,vec3(1.,.70,.16),smoothstep(.74,.90,x));
-  }`;
-  // Nhánh: khoảng 1/4 số sợi tách khỏi mép dải, cong ra ngoài rồi mờ dần ở ngọn; hết một nhánh lại mọc nhánh mới
-  const SPRIG=`
-  const float POSE=6.; // hình dáng dải đứng yên ở một thời điểm cố định; chỉ ánh sáng chạy theo uTime
-  float sprig(float seed){return step(.76,fract(seed*17.31));}
-  float leafy(float t){return t<0.?smoothstep(.10,.38,-t):smoothstep(.10,.55,t);} // đầu trang cũng mọc nhánh, chừa sát đốm lửa
-  float grow(float t,float seed){return fract(abs(t)*(.75+.5*fract(seed*53.3))+seed*37.-POSE*.022);}`;
-  // Luồng sáng chạy từ đầu trang tới đốm lửa cuối: đầu luồng sáng gắt, đuôi kéo dài phía sau
-  const BEAM=`
-  uniform float uRun,uBeam;
-  float beam(float t,float lag){float d=mod(uRun-lag-t,float(${GAP}));return uBeam*((.72*exp(-d*7.)+.28*exp(-d*2.2))*smoothstep(0.,.26,d)+exp(-(float(${GAP})-d)*30.)*.25);}`;
-  const PATH=`
-  uniform vec2 uRes,uCore,uLook;uniform float uTime,uReach,uUnit,uSpin,uEnd,uWave[${N}],uKnot[${KN}];
-  ${SPRIG}
-  mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
-  float wave(float t){                                         // B-spline bậc 3 qua các mẫu của đường đi
-    float u=clamp(t/uEnd,0.,1.)*float(${N - 1}),f=fract(u);int i=int(u);
-    float a=uWave[max(i-1,0)],b=uWave[i],c=uWave[min(i+1,${N - 1})],d=uWave[min(i+2,${N - 1})];
-    return(a*(1.-f)*(1.-f)*(1.-f)+b*(3.*f*f*f-6.*f*f+4.)+c*(-3.*f*f*f+3.*f*f+3.*f+1.)+d*f*f*f)/6.;
-  }
-  float stray(float seed){return step(.62,fract(seed*17.31));} // khoảng 38% số sợi là sợi li ti
-  float knot(float t){float d=9.;for(int i=0;i<${KN};i++){float x=abs(t-uKnot[i]),m=max(.3-abs(d-x),0.);d=min(d,x)-m*m*.833;}return max(d,0.);} // khoảng cách tới điểm lửa ở mép gần nhất
-  float axis(float t){
-    float h=(sqrt(t*t+.0256)-.16)*uReach*(t<0.?1.62:1.2);
-    return t<0.?h:mix(h,wave(t),smoothstep(.08,.5,t));
-  }
-  // xy: vị trí trên màn hình (đơn vị uUnit, gốc ở điểm lửa), z: độ phóng theo phối cảnh
-  vec3 place(float t,float ang,float rad,float seed){
-    const float F=1.75;
-    float e=min(abs(t),max(uEnd-t,0.)),kn=knot(t),m=max(.6-abs(e-kn),0.),a=max(min(e,kn)-m*m*.4167,0.),z=t<0.?t*.40-.12*abs(t):.42*sin(t*1.25);
-    vec2 c=vec2(axis(t),t<0.?-t*1.12:-t*${DROP}),nrm;
-    if(t<0.)nrm=normalize(vec2(1.,t/sqrt(t*t+.0256)*1.1));
-    else{nrm=normalize(vec2(${DROP},(axis(t+.02)-axis(t))/.02));nrm.y*=mix(1.,.85,smoothstep(.25,.9,t));} // bớt thành phần dọc để khúc cua không bị gấp
-    float open=.010+.40*pow(min(a,1.),1.25);
-    if(t>0.)open=mix(open,(.36+.05*sin(t*1.7))*(1.-exp(-open/.27)),smoothstep(.10,.6,t));
-    float th=ang+uSpin+t*1.9+sin(POSE*.31+seed*6.28)*.10;     // xoắn quanh trục
-    float wob=1.+.12*sin(abs(t)*7.-POSE*.9+seed*21.);
-    vec2 o=vec2(cos(th),sin(th))*rad*open*wob;
-    float silk=smoothstep(.35,1.,t);                            // từ thân trang trở đi: dải dẹt, lật qua lật lại như lụa
-    o.y*=mix(1.,.26,silk);o=rot(silk*(.75*sin(t*2.1-POSE*.22)+.35*sin(t*.9+POSE*.13)))*o;
-    float loose=stray(seed)*silk*smoothstep(0.,.34,a),far=fract(seed*91.7);
-    o*=1.+loose*(.25+.75*far)*pow(sin(t*(1.6+far*1.5)+seed*40.+POSE*.12),2.);
-    o+=loose*(.04+.12*far)*vec2(sin(t*(3.+far*3.)+seed*57.+POSE*.26),cos(t*(2.3+far*2.)+seed*31.-POSE*.21));
-    float g=grow(t,seed),out1=sprig(seed)*leafy(t)*smoothstep(0.,.3,a);
-    o.x+=out1*(fract(seed*71.9)<.5?-1.:1.)*g*g*(.14+.34*far);          // ngọn nhánh chĩa ra hai bên
-    vec3 off=vec3(nrm*o.x,o.y*1.25);
-    off.xz=rot(uLook.x)*off.xz;off.yz=rot(uLook.y)*off.yz;
-    vec3 p=vec3(0.,0.,z);vec2 flat2=c;
-    if(t<0.){p=vec3(c,z);p.xz=rot(uLook.x)*p.xz;p.yz=rot(uLook.y)*p.yz;flat2=vec2(0.);}
-    p+=off;float s=F/max(F-p.z,.35);
-    return vec3(flat2+p.xy*s,s);
-  }
-  vec3 proj(vec3 p){return vec3(uCore+p.xy*uUnit,p.z);} // px, y hướng lên`;
+  const SEG=120,RAYS=54,GROUPS=6,QUIET=6,SHEETS=5; // đoạn trên mỗi tia, số tia nhiều nhất mỗi quạt, số bó, vùng chữ, dải nền mờ mỗi quạt
+  const GEO=`
+  uniform vec2 uRes,uA[4],uB[4],uSplit;uniform float uTime,uDpr,uFold,uPhase;
+  vec2 edgeA(float u){float g=1.-u;return uA[0]*g*g*g+uA[1]*3.*g*g*u+uA[2]*3.*g*u*u+uA[3]*u*u*u;}
+  vec2 edgeB(float u){float g=1.-u;return uB[0]*g*g*g+uB[1]*3.*g*g*u+uB[2]*3.*g*u*u+uB[3]*u*u*u;}
+  // Nếp lụa: dồn tia chỗ dày chỗ thưa, không làm tia cắt nhau
+  float fold(float s,float u){return s+uFold*(.085*sin(s*5.2+u*4.6+uPhase+uTime*.13)+.030*sin(s*12.-u*7.+uPhase*2.3-uTime*.10));}`;
   const VS=`#version 300 es
   precision highp float;
-  layout(location=0)in vec2 aV;layout(location=1)in vec4 aS;layout(location=2)in vec4 aC;
-  uniform float uA,uSpan,uVeil;
-  ${PATH}
-  out float vT,vX,vDepth,vSeed,vKnot,vLane;out vec3 vCol;
+  layout(location=0)in vec2 aV;layout(location=1)in vec4 aS; // aV: vị trí dọc tia 0-1, bên trái/phải; aS: làn 0-1, tâm bó, ngẫu nhiên, độ đậm
+  ${GEO}
+  out float vU,vX,vLane,vSeed,vBold,vSpread,vSplit;
+  vec2 ray(float u,out float k){
+    float j=fract(aS.z*7.31);k=smoothstep(uSplit.x+j*.12,uSplit.y+j*.16,u); // mỗi tia rời bó sớm muộn khác nhau
+    return mix(edgeA(u),edgeB(u),fold(mix(mix(aS.y,aS.x,.07),aS.x,k),u));
+  }
   void main(){
-    float t=min(uA+aV.x*uSpan,uEnd);
-    float sd=aS.z*(1.-uVeil);                                   // màn mờ không tách sợi, không mọc nhánh
-    vec3 p=proj(place(t,aS.x,aS.y,sd)),q=proj(place(t+.006,aS.x,aS.y,sd));
-    vec2 d=normalize(q.xy-p.xy+1e-5),n=vec2(-d.y,d.x);
-    float blur=max(0.,p.z-1.25)*3.2;                            // sợi gần mắt: to và nhòe
-    float w=(aS.w*pow(p.z,1.6)+blur+.55)*uUnit/900.*1.5+.5;
-    w*=mix(1.,mix(.72,mix(.42,.62,sprig(aS.z)),stray(aS.z)),smoothstep(.35,1.,t));
-    w=mix(w,uUnit*(.05+.07*aS.z),uVeil);
-    vec2 xy=p.xy+n*aV.y*w;
-    gl_Position=vec4(xy/uRes*2.-1.,0.,1.);
-    vT=t;vKnot=knot(t);vLane=cos(aS.x+uSpin+t*1.9)*aS.y;vX=aV.y;vDepth=p.z;vSeed=aS.z;vCol=aC.rgb;
+    float u=aV.x,k,k2;vec2 p=ray(u,k),q=ray(u+.004,k2),d=normalize(q-p+1e-5);
+    float w=(3.2+2.2*aS.w)*uDpr;
+    gl_Position=vec4((p+vec2(-d.y,d.x)*aV.y*w)/uRes*2.-1.,0.,1.);
+    vU=u;vX=aV.y*w;vLane=aS.x;vSeed=aS.z;vBold=aS.w;vSplit=k;vSpread=length(edgeA(u)-edgeB(u))/uDpr;
   }`;
+  const TINT=`
+  // Màu theo làn: tím xanh, xanh dương, xanh ngọc
+  vec3 tint(float s){return mix(mix(vec3(.34,.33,1.),vec3(.10,.44,1.),smoothstep(0.,.42,s)),vec3(.22,.83,1.),smoothstep(.42,1.,s));}
+  uniform vec4 uQuiet[${QUIET}];uniform float uDpr;
+  float quiet(vec2 p){float q=1.;for(int i=0;i<${QUIET};i++){vec4 b=uQuiet[i];float d=length(max(abs(p-b.xy)-b.zw,0.))/uDpr;q=min(q,mix(.10,1.,smoothstep(4.,84.,d)));}return q;} // gần chữ thì mờ đi`;
   const FS=`#version 300 es
   precision highp float;
-  in float vT,vX,vDepth,vSeed,vKnot,vLane;in vec3 vCol;uniform float uTime,uGain,uTop,uRest,uEnd,uVeil;out vec4 o;
-  ${HUE}
-  ${BEAM}
-  ${SPRIG}
+  in float vU,vX,vLane,vSeed,vBold,vSpread,vSplit;
+  uniform float uTime,uGain,uFreq,uDir,uGrow,uHearth,uWide;uniform vec2 uFade;out vec4 o;
+  ${TINT}
   void main(){
-    float e=min(abs(vT),max(uEnd-vT,0.)),a=min(e,vKnot),line=exp(-vX*vX*3.6)*(1.-vX*vX);
-    float f=fract(vT*.55-uTime*(.10+.07*vSeed)+vSeed*13.);
-    float comet=pow(f,9.)*smoothstep(1.,.97,f);                 // vệt sáng chạy dọc sợi
-    float shade=smoothstep(.55,1.35,vDepth);                    // xa thì tối
-    float core=exp(-e*6.5);      
-    float fade=vT<0.?smoothstep(1.2,.72,-vT):1.;
-    vec3 warm=mix(vec3(.96,.62,.14),vec3(1.,.86,.46),exp(-a*6.5));
-    float body=smoothstep(.06,.5,vT),lane=clamp(vLane*.5+.5+(vSeed-.5)*.22,0.,1.);
-    // Vệt bóng satin trượt ngang khi dải lật
-    float gloss=exp(-pow((lane-.5-.34*sin(vT*2.3-uTime*.28))*3.6,2.));
-    vec3 tint=hue(vT/uEnd+(lane-.5)*.26+(vSeed-.5)*.10),silk=mix(tint,vec3(1.,.93,.97),gloss*.30);
-    float pulse=exp(-pow((fract(vT*.42-uTime*.11)-.5)*8.5,2.))*body; // xung sáng đi từ đốm lửa này sang đốm lửa kia
-    vec3 c=mix(mix(vCol,silk,body*.94),warm,clamp(core*1.15,0.,1.));
-    c=mix(c,mix(tint,vec3(1.),.55),exp(-vKnot*vKnot*60.)*.8); // sát đốm sáng: cùng màu, sáng hơn
-    float spread=mix(.045,1.,smoothstep(0.,.62,e))*mix(.05,1.,smoothstep(0.,.5,vKnot));             // gần điểm lửa sợi chồng nhau nên giảm sáng từng sợi
-    float k=(.07+.15*shade+comet*1.15*(.3+shade))*line*fade*spread*uGain/(1.+max(0.,vDepth-1.2)*3.4);
-    k*=vT<0.?mix(1.,uTop,smoothstep(.02,.22,a)):mix(1.,uRest,smoothstep(.03,.30,vT)*smoothstep(0.,.14,vKnot));
-    k*=mix(1.,.40+.42*gloss,body*smoothstep(0.,.25,a))*(1.+.55*pulse);
-    float g=grow(vT,vSeed);                                     // nhánh: sáng ở gốc, tan ở ngọn
-    k*=mix(1.,smoothstep(0.,.12,g)*pow(1.-g,.8)*(vT<0.?4.2:5.5),sprig(vSeed)*leafy(vT)*smoothstep(0.,.3,a)*(1.-uVeil));
-    float run=beam(vT,.16*fract(vSeed*43.7)+.10*vLane*vLane),near=smoothstep(0.,.35,a),deep=smoothstep(.35,1.1,vT); // luồng sáng, mỗi sợi lệch nhịp một chút
-    k*=1.+run*mix(.7,mix(1.3,6.5,deep),near)*(1.-uVeil);
-    if(uVeil>.5){                                               // màn lụa mờ phía sau các sợi
-      float sheen=.55+.45*sin(vT*9.+vSeed*20.-uTime*.7);
-      k=exp(-vX*vX*4.)*(1.-vX*vX)*(.012+.030*gloss+.010*pulse)*sheen*body*smoothstep(0.,.3,a)*(.6+.6*shade)*(1.+2.2*run*deep);
-      c=mix(c,silk,.5);
-    }
-    c=mix(c,vec3(1.,.95,.84),clamp(comet*.22+run*run*mix(.12,.55,deep),0.,1.)*(1.-uVeil))*k;
+    float d=abs(vX)/uDpr,core=exp(-d*d/mix(.42,1.05,vBold)),halo=exp(-d*1.15)*.15;
+    float gold=step(.72,fract(vSeed*29.7))*smoothstep(.26,.34,vBold); // vài tia vàng làm điểm nhấn, chỉ ở tia đủ đậm để không ngả nâu
+    vec3 c=mix(tint(clamp(vLane+(fract(vSeed*3.7)-.5)*.16,0.,1.)),vec3(1.,.70,.24),gold);
+    float h=uHearth*exp(-vSpread/(95.*uWide));                            // sát đốm lửa: ấm dần lên
+    c=mix(c,mix(vec3(1.,.90,.72),vec3(1.,.72,.26),h),smoothstep(0.,.75,h));
+    // Hạt sáng chạy dọc tia, hai đầu đều thuôn
+    float f=fract(uTime*(.085+.05*fract(vSeed*13.1))+vSeed*17.-uDir*vU*uFreq),live=step(.50,fract(vSeed*43.7));
+    float pulse=live*exp(-f*5.5)*smoothstep(0.,.11,f);
+    float k=mix(.27,.80,vBold)*(1.+.35*gold)*mix(.36,1.,vSplit)*mix(.10,1.,smoothstep(0.,150.*uWide,vSpread));
+    k*=.72+.28*sin(vU*5.+vSeed*6.28+uTime*.25);                  // nhịp sáng chậm
+    k=(k+pulse*1.15*mix(.25,1.,smoothstep(0.,90.*uWide,vSpread)))*(core+halo);
+    k*=smoothstep(0.,uFade.x,vU)*smoothstep(0.,uFade.y,1.-vU)*smoothstep(0.,.18,uGrow*1.2-vU-.02*vSeed)*uGain*quiet(gl_FragCoord.xy);
+    c=mix(c,vec3(1.,.97,.92),clamp(pulse*.9*core,0.,.8))*k;
     o=vec4(c,max(c.r,max(c.g,c.b)));
   }`;
-  const PVS=`#version 300 es
+  // Lớp lụa mờ giữa các tia, để chùm tia có chiều sâu
+  const SVS=`#version 300 es
   precision highp float;
-  layout(location=1)in vec4 aS;layout(location=2)in vec4 aC;uniform float uDpr,uA,uSpan;
-  ${PATH}
-  ${HUE}
-  out vec3 vCol;out float vA;
+  layout(location=0)in vec2 aV;${GEO}
+  out vec2 vP;out float vSpread;
   void main(){
-    float t=uA+mod(aS.z*uSpan+uTime*(.04+.07*aS.w)-uA,uSpan);   // hạt gắn với trang, lặp trong đoạn đang thấy
-    vec3 p=proj(place(min(t,uEnd),aS.x*1.7,aS.y*1.35+.1,aS.z));
-    gl_Position=vec4(p.xy/uRes*2.-1.,0.,1.);
-    gl_PointSize=(2.+5.*pow(p.z,2.2)*aS.z)*uDpr;
-    vCol=mix(aC.rgb,mix(hue(t/uEnd),vec3(1.),.25),smoothstep(.3,1.,t));vA=(t<0.?smoothstep(1.1,.8,-t):smoothstep(0.,.3,uEnd-t))*(.35+.4*aS.z)/(1.+max(0.,p.z-1.3)*3.);
+    float s=(float(gl_InstanceID)+aV.y*.5+.5)/${SHEETS}.;vP=vec2(aV.x,s);vSpread=length(edgeA(aV.x)-edgeB(aV.x))/uDpr;
+    gl_Position=vec4(mix(edgeA(aV.x),edgeB(aV.x),fold(s,aV.x))/uRes*2.-1.,0.,1.);
   }`;
-  const PFS=`#version 300 es
-  precision highp float;in vec3 vCol;in float vA;out vec4 o;
-  void main(){float r=length(gl_PointCoord*2.-1.);vec3 c=vCol*exp(-r*r*4.)*(1.-smoothstep(.8,1.,r))*vA;o=vec4(c,max(c.r,max(c.g,c.b)));}`;
+  const SFS=`#version 300 es
+  precision highp float;in vec2 vP;in float vSpread;uniform float uTime,uGain,uGrow,uPhase,uHearth,uWide;uniform vec2 uFade;out vec4 o;
+  ${TINT}
+  void main(){
+    float s=vP.y,u=vP.x,sheen=.5+.5*sin(s*5.2+u*4.6+uPhase+uTime*.13+2.2);
+    float k=pow(max(4.*s*(1.-s),0.),1.2)*mix(.02,.105,sheen*sheen)*smoothstep(0.,.3,uGrow*1.3-u);
+    k*=smoothstep(0.,uFade.x,u)*smoothstep(0.,uFade.y,1.-u)*smoothstep(0.,120.*uWide,vSpread)*uGain*quiet(gl_FragCoord.xy);
+    vec3 c=mix(tint(s),vec3(1.,.80,.48),uHearth*exp(-vSpread/(110.*uWide)))*k;
+    c=max(c+(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.*step(.002,k),0.);
+    o=vec4(c,max(c.r,max(c.g,c.b)));
+  }`;
   const GVS=`#version 300 es
   precision highp float;out vec2 v;void main(){v=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(v*2.-1.,0.,1.);}`;
   const GFS=`#version 300 es
-  precision highp float;in vec2 v;uniform vec2 uRes,uCore,uTail,uFire[${KN}];uniform float uFireAt[${KN}],uFlare[${KN}],uTailFlare;uniform vec4 uHead[3];uniform int uFires;uniform float uUnit,uTime;out vec4 o;
-  ${HUE}
-  vec3 spark(vec2 p,vec3 tint){
-    float r=length((v*uRes-p)/uUnit),b=1.+.07*sin(uTime*1.7+tint.g*9.);
-    return mix(tint,vec3(1.),.82)*exp(-r*r*2600.)*1.1*b+mix(tint,vec3(1.),.18)*exp(-r*22.)*.66*b+tint*exp(-r*7.)*.20*b;
-  }
-  vec3 flame(vec2 p){
-    float r=length((v*uRes-p)/uUnit),b=1.+.07*sin(uTime*1.7)+.04*sin(uTime*3.1);
-    return vec3(1.,.93,.74)*exp(-r*r*2600.)*1.1*b+vec3(1.,.72,.24)*exp(-r*24.)*.62*b+vec3(.96,.55,.12)*exp(-r*8.)*.15*b;
-  }
+  precision highp float;in vec2 v;uniform vec2 uRes,uCore,uTail;uniform float uTime,uDpr,uUnit;out vec4 o;
   void main(){
-    vec3 c=flame(uCore)+flame(uTail)*(1.+1.5*uTailFlare)+vec3(.12,.31,.71)*exp(-length(((v*uRes-uCore)/uUnit-vec2(.55,0.))*vec2(.8,1.))*2.6)*.36;
-    for(int i=0;i<uFires;i++)c+=spark(uFire[i],hue(uFireAt[i]))*(1.+1.3*uFlare[i]);
-    for(int i=0;i<3;i++){float r=length((v*uRes-uHead[i].xy)/uUnit);c+=mix(hue(uHead[i].z),vec3(1.),.12)*exp(-r*r*16.)*.20*uHead[i].w;} // quầng sáng đi theo đầu luồng
-    c=max(c-.004,0.);c+=step(.001,c.b+c.r)*(fract(sin(dot(v*uRes,vec2(12.9898,78.233)))*43758.5453)-.5)/255.;
+    vec2 p=v*uRes;float r=length(p-uCore)/uDpr,b=1.+.06*sin(uTime*1.7)+.03*sin(uTime*3.1);
+    vec3 c=vec3(1.,.95,.82)*exp(-r*r/46.)*b+vec3(1.,.72,.26)*exp(-r/15.)*.62*b+vec3(.98,.55,.14)*exp(-r/62.)*.20*b; // đốm lửa
+    c+=vec3(.10,.30,.78)*exp(-length((p-uCore-vec2(.55,.05)*uUnit)/uUnit*vec2(.8,1.))*2.8)*.26;
+    c+=vec3(1.,.62,.20)*exp(-length((p-uTail)/uDpr*vec2(.55,1.3))/58.)*.30*b;                                       // quầng ấm sau nút cuối trang
+    c=max(c-.004,0.);c+=step(.001,c.b+c.r)*(fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453)-.5)/255.;
     c=max(c,0.);o=vec4(c,min(1.,max(c.r,max(c.g,c.b))));
   }`;
   function program(vs,fs){
@@ -205,26 +131,29 @@ introReady.then(()=>{
     if(!gl.getProgramParameter(p,gl.LINK_STATUS)){const message=gl.getProgramInfoLog(p);gl.deleteProgram(p);throw new Error(message||'WebGL link failure')}
     const u={};return{p,u:n=>n in u?u[n]:u[n]=gl.getUniformLocation(p,n)};
   }
-  let strands,dots,glow,vao;
-  // Bộ số ngẫu nhiên cố định để mỗi lần tải trang trông như nhau
-  let s0=7;const rnd=()=>(s0=(s0*16807)%2147483647)/2147483647;
-  const inst=new Float32Array(MAX*8),pal=[[.07,.24,.74],[.11,.34,.95],[.20,.46,1],[.38,.62,1],[1,.80,.33],[.96,.62,.13],[.25,.66,.23]];
-  for(let i=0;i<MAX;i++){
-    const u=rnd(),c=pal[u<.30?0:u<.63?1:u<.81?2:u<.87?3:u<.93?4:u<.97?5:6];
-    inst.set([rnd()*6.2832,.18+.82*Math.sqrt(rnd()),rnd(),.35+rnd()*rnd()*1.5,...c,1],i*8);
-  }
+  let glow,sheet,rays,vao,rayBuf,rayCount=0;
   const strip=new Float32Array((SEG+1)*4);
   for(let i=0;i<=SEG;i++)strip.set([i/SEG,-1,i/SEG,1],i*4);
   function init(){
-    strands=program(VS,FS);dots=program(PVS,PFS);glow=program(GVS,GFS);
+    glow=program(GVS,GFS);sheet=program(SVS,SFS);rays=program(VS,FS);rayCount=0;
     vao=gl.createVertexArray();gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,strip,gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
-    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,inst,gl.STATIC_DRAW);
-    for(const [l,off] of [[1,0],[2,16]]){gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,4,gl.FLOAT,false,32,off);gl.vertexAttribDivisor(l,1)}
+    rayBuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,rayBuf);gl.bufferData(gl.ARRAY_BUFFER,RAYS*16,gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,4,gl.FLOAT,false,16,0);gl.vertexAttribDivisor(1,1);
     gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
   }
-  let W=0,H=0,dpr=1,core=[0,0],tail=[0,0],unit=1,reach=1,tEnd=1,count=MAX,time=6,last=0,raf=0;
+  // Tia xếp đều theo làn, lệch nhẹ cho tự nhiên; giữa mỗi bó có một tia đậm. Bộ số cố định để lần nào tải trang cũng như nhau
+  function setRays(n){
+    if(n===rayCount)return;rayCount=n;
+    let s0=11;const rnd=()=>(s0=(s0*16807)%2147483647)/2147483647,per=n/GROUPS,data=new Float32Array(n*4);
+    for(let i=0;i<n;i++){
+      const g=Math.floor(i/per),lead=i===Math.floor(g*per+per/2);
+      data.set([(i+.5+(rnd()-.5)*.55)/n,(g+.5)/GROUPS,rnd(),lead?1:.08+.42*rnd()*rnd()],i*4);
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER,rayBuf);gl.bufferSubData(gl.ARRAY_BUFFER,0,data);
+  }
+  let W=0,H=0,dpr=1,core=[0,0],tail=[0,0],unit=1,fans=[],quiet=[],time=6,last=0,raf=0;
   let quality=budget(),adaptiveBalanced=false,adaptiveStatic=false,slowFrames=0,measureRaf=0,lost=false,broken=false;
   const getQuality=()=>{
     const requested=budget();
@@ -233,70 +162,69 @@ introReady.then(()=>{
   const canDraw=()=>!broken&&!lost&&!document.hidden&&quality.tier!=='static';
   function stop(){if(raf)cancelAnimationFrame(raf);raf=0;last=0}
   function scheduleMeasure(){if(!measureRaf&&canDraw())measureRaf=requestAnimationFrame(()=>{measureRaf=0;if(canDraw())size()})}
-  const waveX=new Float32Array(N),knotT=new Float32Array(KN);let fires=[]; // fires: vị trí [x,y] trên trang của các điểm lửa ở mép
-  const ss=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)};
-  // Hoành độ trục dải sáng tại t>0 (px), cùng công thức axis() trong shader
-  function axisX(t){
-    const at=i=>waveX[Math.max(0,Math.min(N-1,i))],u=t/tEnd*(N-1),i=Math.floor(u),f=u-i,h=(Math.sqrt(t*t+.0256)-.16)*reach*1.2;
-    const w=(at(i-1)*(1-f)**3+at(i)*(3*f**3-6*f*f+4)+at(i+1)*(-3*f**3+3*f*f+3*f+1)+at(i+2)*f**3)/6;
-    return core[0]+(h+(w-h)*ss(.08,.5,t))*unit;
-  }
   // Đo lại bố cục: mọi tọa độ y ở đây tính theo trang, không theo màn hình
   function size(){
-    const box=e=>{const r=e.getBoundingClientRect();return{l:r.left,r:r.right,t:r.top+scrollY,b:r.bottom+scrollY,h:r.height}};
-    const p=box(panel),b=box(cta),e=box(endBtn),phone=innerWidth<=600,one=innerWidth<1024;
+    const box=e=>{const r=e.getBoundingClientRect();return{l:r.left,r:r.right,t:r.top+scrollY,b:r.bottom+scrollY,h:r.height,w:r.width}};
     W=document.documentElement.clientWidth;H=innerHeight;if(!W||!H)return;dpr=Math.min(devicePixelRatio||1,quality.dpr,Math.sqrt(quality.pixels/(W*H)));
     const cw=Math.round(W*dpr),ch=Math.round(H*dpr);if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch}
-    core=[one?(phone?W*.13:p.l-34):p.l-Math.min(84,(p.l-b.r)*.55),one?(phone?p.t-58:p.t+p.h*.3):p.t+p.h*.7];
-    tail=[(e.l+e.r)/2,e.b+(phone?30:46)];
-    unit=phone?620:Math.min(hero.offsetHeight,1100)*.82;reach=Math.max(.75,(W-core[0])/unit*.95);
-    const len=Math.max(1,tail[1]-core[1]);tEnd=len/unit/DROP;count=Math.min(MAX,quality.strands);
-    // Một dải liền lượn qua lại, lần lượt chạm mép phải rồi mép trái, lượt cuối ở mép phải trước khi về điểm lửa cuối trang
-    const q=box($('#chatos')),t2=box($('#chatos h2')),z=box($('#bat-dau')),y1=z.t+z.h*.34;
-    const edge=Math.max(20,W*.024),way=[[core[1],core[0]]];
-    // Phải ở đầu phần thân, trái ngay trên tiêu đề (dải lụa trải hết bề ngang ở khoảng trống), rồi lượn tiếp tới phần end
-    const y0=q.t+20,y2=Math.max(y0+28,t2.t-32);
-    let n=Math.max(1,Math.round((y1-y2)/Math.max(1000,W*.78)));n=Math.min(KN-3,n+1-n%2);
-    way.push([y0,W-edge],[y2,edge]);
-    for(let i=1;i<=n;i++)way.push([y2+(y1-y2)*i/n,i%2?W-edge:edge]);
-    way.push([tail[1],tail[0]]);
-    for(let i=0,k=0;i<N;i++){
-      const y=core[1]+len*i/(N-1);while(k<way.length-2&&y>way[k+1][0])k++;
-      const [y0,x0]=way[k],[y1,x1]=way[k+1],f=Math.max(0,Math.min(1,(y-y0)/(y1-y0)));
-      waveX[i]=(x0+(x1-x0)*f*f*(3-2*f)-core[0])/unit;
+    const ph=box($('#pv')),say=box($('.hero h1+p')),btn=box(cta),end=box(endBtn),foot=box($('#bat-dau')),top2=box($('#chatos'));
+    const one=ph.t>=btn.b,phone=one&&innerWidth<=600,out=Math.max(60,W*.06);
+    const old=new Map(fans.map(f=>[f.id,f.born]));fans=[];
+    const fan=(id,a,b,o)=>{
+      const ys=[...a,...b].map(p=>p[1]);let len=0;for(let i=1;i<4;i++)len+=Math.hypot(a[i][0]-a[i-1][0],a[i][1]-a[i-1][1]);
+      fans.push({id,a,b,y0:Math.min(...ys)-40,y1:Math.max(...ys)+40,freq:len/1100,born:old.get(id),gain:1,dir:1,split:[.05,.6],fade:[.001,.001],hearth:0,wide:1,phase:0,fold:1,...o});
+    };
+    if(!one){
+      // Đốm lửa nằm giữa chữ và điện thoại, không chạm chữ
+      unit=Math.min(ph.h,760);core=[say.r+Math.max(46,(ph.l-say.r)*.34),ph.t+ph.h*.74];
+      const [x,y]=core,u=unit;
+      fan('tren',[[x,y],[x-.01*u,y-.34*u],[x+.20*u,y-.86*u],[W+out,y-1.30*u]],[[x,y],[x-.01*u,y-.20*u],[x+.42*u,y-.50*u],[W+out,y-.52*u]],{hearth:1,dir:-1,phase:.6,gain:1.12});
+      fan('duoi',[[x,y],[x+.01*u,y+.14*u],[x+.36*u,y+.32*u],[W+out,y+.22*u]],[[x,y],[x-.01*u,y+.24*u],[x+.22*u,y+.62*u],[W+out,y+.66*u]],{hearth:1,phase:2.4,gain:1.12});
+    }else{
+      // Một cột. Điện thoại di động: đốm lửa nằm trong khoảng trống giữa nút và điện thoại. Máy tính bảng: nằm bên trái điện thoại
+      unit=phone?420:620;core=phone?[Math.max(26,ph.l-8),(btn.b+ph.t)/2+6]:[Math.max(40,ph.l-Math.min(120,ph.l*.36)),ph.t+ph.h*.36];
+      const [x,y]=core,g=(ph.t-btn.b)/2,b=ph.b,z=top2.t;
+      if(phone)fan('tren',[[x,y],[x+4,y-g*.55],[x+W*.34,y-g*.8],[W+out,y-g*.95]],[[x,y],[x+4,y-g*.2],[x+W*.34,y+g*.5],[W+out,y+g*.75]],{hearth:1,wide:.28,dir:-1,phase:.6});
+      else fan('tren',[[x,y],[x-4,y-ph.h*.22],[x+W*.16,ph.t-10],[W+out,btn.t-60]],[[x,y],[x-4,y-ph.h*.12],[x+W*.34,ph.t+ph.h*.16],[W+out,ph.t+ph.h*.26]],{hearth:1,wide:.7,dir:-1,phase:.6});
+      fan('duoi',[[x,y],[x-2,y+(b-y)*.45],[x+W*.16,b-30],[W+out,b-60]],[[x,y],[x-W*.10,y+(b-y)*.42],[x-W*.10,z-10],[W+out,z+26]],{hearth:1,wide:.5,phase:2.4});
     }
-    // Điểm lửa phải nằm đúng trên trục dải sáng, nên tính lại bằng cùng công thức axis() trong shader
-    knotT.fill(99);fires=way.slice(1,-1).map(([y],k)=>{
-      const t=(y-core[1])/unit/DROP;knotT[k]=t;return[axisX(t),y];
+    // Giữa trang: quạt đi ngang qua khoảng trống giữa khối thẻ phía trên và tiêu đề phía dưới, đổi chiều từng lần
+    const gaps=[['#road','#tinh-nang .showcase-heading'],['#mod','#tinh-thu .showcase-heading'],['#demo-shell','#bat-dau h2']];
+    gaps.slice(0,phone?3:2).forEach(([up,down],i)=>{
+      const a=box($(up)).b,b=box($(down)).t,h=b-a,m=a+h*.44,s=Math.max(h,one?110:150),flip=i%2,X=f=>flip?W+out-(W+2*out)*f:-out+(W+2*out)*f;
+      fan('ngang'+i,[[X(0),m-s*.30],[X(.34),m+s*.34],[X(.62),m-s*1.15],[X(1),m-s*.34]],[[X(0),m+s*.16],[X(.34),m+s*.80],[X(.62),m-s*.10],[X(1),m+s*.62]],{split:[.12,.72],phase:1.1+i*2.1,gain:.80});
     });
+    // Cuối trang: hai cánh tia chụm về nút. Điện thoại không đủ chỗ hai bên nên dùng thêm một quạt đi ngang phía trên tiêu đề
+    tail=[(end.l+end.r)/2,(end.t+end.b)/2];
+    if(!phone){const [x,y]=tail,t=foot.t,d=y-t,hw=(end.r-end.l)/2;
+      for(const s of [-1,1]){const X=f=>s<0?x-(x+out)*(1-f):x+(W+out-x)*(1-f);
+        fan('canh'+s,[[X(0),t+d*.02],[X(.26),t+d*.34],[X(.46),y-d*.02],[x+s*hw*.5,y]],[[X(0),t+d*.62],[X(.20),t+d*.92],[X(.46),y+d*.10],[x+s*hw*.5,y]],{split:[.9,.25],hearth:1,wide:one?.6:1,phase:s*1.3+1,gain:.85});
+      }
+    }
+    quiet=[['.hero h1','.hero h1+p'],['#chatos .tools-intro'],['#tinh-nang .showcase-heading'],['#tinh-thu .showcase-heading'],['#bat-dau h2'],['#bat-dau p']].flat().map(q=>$(q)).filter(Boolean).map(e=>{const b=box(e);return[(b.l+b.r)/2,(b.t+b.b)/2,b.w/2,b.h/2]});
+    setRays(quality.tier==='cinematic'?RAYS:30);
     draw();
   }
   function draw(){
     if(!canDraw()||gl.isContextLost())return;
     gl.viewport(0,0,cv.width,cv.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.bindVertexArray(vao);
-    const yaw=.196,pitch=.090; // góc nhìn cố định, không theo chuột
-    // Đoạn t đang nhìn thấy; bước lấy mẫu cố định theo trang để sợi không rung khi cuộn
-    const pad=unit*.4,top=(scrollY-pad-core[1])/unit/DROP,span=1.2+(H+2*pad)/unit/DROP,step=span/SEG;
-    const a=top<0?-1.2:Math.floor(top/step)*step;
-    const lit=1,run=(time*PACE)%GAP,flare=t=>{const d=(((run-.08-t)%GAP)+GAP)%GAP;return lit*Math.exp(-d*2.6)*ss(0,.12,d)};
-    const px=(q)=>[q[0]*dpr,(H-(q[1]-scrollY))*dpr];
-    for(const g of [glow,strands,dots]){
-      const u=(n,v)=>gl.uniform1f(g.u(n),v);
-      gl.useProgram(g.p);gl.uniform2f(g.u('uRes'),cv.width,cv.height);gl.uniform2f(g.u('uCore'),...px(core));gl.uniform2f(g.u('uTail'),...px(tail));
-      u('uTime',time);u('uUnit',unit*dpr);u('uReach',reach);u('uSpin',1.44);gl.uniform2f(g.u('uLook'),yaw,pitch);u('uEnd',tEnd);u('uA',a);u('uSpan',span);
-      u('uRun',run);u('uBeam',lit);u('uGain',1.6);u('uTop',innerWidth<1024?.22:1);u('uRest',innerWidth<1024?.24:.40);u('uVeil',0);u('uDpr',dpr);
-      if(g!==glow){gl.uniform1fv(g.u('uWave[0]'),waveX);gl.uniform1fv(g.u('uKnot[0]'),knotT)}
-      else{const see=fires.map((q,k)=>[...q,knotT[k]/tEnd]).filter(q=>q[1]>scrollY-unit*.6&&q[1]<scrollY+H+unit*.6);gl.uniform1i(g.u('uFires'),see.length);if(see.length){gl.uniform2fv(g.u('uFire[0]'),see.flatMap(px));gl.uniform1fv(g.u('uFireAt[0]'),see.map(q=>q[2]));gl.uniform1fv(g.u('uFlare[0]'),see.map(q=>flare(q[2]*tEnd)))}
-        u('uTailFlare',flare(tEnd));
-        // Các đầu luồng đang ở gần màn hình
-        const heads=[];for(let t=run-.1+Math.ceil((a-run)/GAP)*GAP;heads.length<12;t+=GAP){const on=t>0&&t<tEnd?lit*ss(.1,.6,t)*ss(0,.25,tEnd-t):0;heads.push(...(on?[...px([axisX(t),core[1]+t*DROP*unit]),t/tEnd,on]:[0,0,0,0]))}
-        gl.uniform4fv(g.u('uHead[0]'),heads)}
-      if(g===glow)gl.drawArrays(gl.TRIANGLES,0,3);
-      else if(g===strands){
-        u('uVeil',1);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,(SEG+1)*2,quality.veil);
-        u('uVeil',0);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,(SEG+1)*2,count);
+    const px=(x,y)=>[x*dpr,(H-(y-scrollY))*dpr];
+    gl.useProgram(glow.p);gl.uniform2f(glow.u('uRes'),cv.width,cv.height);gl.uniform2f(glow.u('uCore'),...px(...core));gl.uniform2f(glow.u('uTail'),...px(...tail));
+    gl.uniform1f(glow.u('uTime'),time);gl.uniform1f(glow.u('uDpr'),dpr);gl.uniform1f(glow.u('uUnit'),unit*dpr);gl.drawArrays(gl.TRIANGLES,0,3);
+    const seen=fans.filter(f=>f.y1>scrollY&&f.y0<scrollY+H);if(!seen.length)return;
+    const rects=new Float32Array(QUIET*4).fill(-1e5);let n=0;
+    for(const q of quiet)if(n<QUIET&&q[1]+q[3]>scrollY-100&&q[1]-q[3]<scrollY+H+100)rects.set([...px(q[0],q[1]),q[2]*dpr,q[3]*dpr],4*n++);
+    for(const g of [sheet,rays]){
+      const u=(name,v)=>gl.uniform1f(g.u(name),v);
+      gl.useProgram(g.p);gl.uniform2f(g.u('uRes'),cv.width,cv.height);gl.uniform4fv(g.u('uQuiet[0]'),rects);u('uTime',time);u('uDpr',dpr);
+      for(const f of seen){
+        f.born??=time;const age=Math.min(1,(time-f.born)/1.7),grow=1-(1-age)**3; // lần đầu cuộn tới, tia trải ra từ gốc
+        gl.uniform2fv(g.u('uA[0]'),f.a.flatMap(p=>px(...p)));gl.uniform2fv(g.u('uB[0]'),f.b.flatMap(p=>px(...p)));
+        gl.uniform2f(g.u('uSplit'),...f.split);gl.uniform2f(g.u('uFade'),...f.fade);
+        u('uFold',f.fold);u('uPhase',f.phase);u('uGain',f.gain);u('uGrow',grow);u('uHearth',f.hearth);u('uWide',f.wide);
+        if(g===sheet)gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,(SEG+1)*2,SHEETS);
+        else{u('uFreq',f.freq);u('uDir',f.dir);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,(SEG+1)*2,rayCount)}
       }
-      else gl.drawArraysInstanced(gl.POINTS,0,1,Math.round(count*.34));
     }
   }
   function frame(now){
