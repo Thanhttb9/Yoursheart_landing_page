@@ -104,10 +104,12 @@ nav .btn{flex:none;white-space:nowrap;min-height:44px;padding:10px 16px!importan
 .pv-note b{font-family:var(--yh-font);font-size:14px;line-height:1.35;color:#c6edff}
 .pv-note span{font-size:12.5px;line-height:1.48;color:var(--yh-secondary)}
 .pv-note b,.pv-note span{overflow-wrap:anywhere;text-wrap:initial}
-.pv-play span{opacity:1;font-size:12px;max-width:calc(100% - 20px);bottom:13px;padding:7px 12px;background:rgba(7,19,38,.96);box-shadow:0 3px 10px #07132645;white-space:normal;text-align:center}
-.pv-rig>.pv-play{inset:auto 0 -45px;width:100%;height:44px;transform:none}
-.pv-play span{position:static;display:inline-flex;align-items:center;justify-content:center;transform:none;min-height:40px}
-.pv-play:focus-visible{outline:2px solid var(--yh-focus);outline-offset:2px}
+.pv-play span{display:none}
+.pv-rig>.pv-play{inset:0;width:auto;height:auto;transform:translateZ(1px)}
+#pv-phone,#pv-phone *{pointer-events:none}
+.pv-play:focus-visible{outline:2px solid var(--yh-focus);outline-offset:3px}
+.pv.manual .pv-rig>.pv-play{inset:auto 0 -45px;width:100%;height:44px;transform:none}
+.pv.manual .pv-play span{position:static;display:inline-flex;align-items:center;justify-content:center;transform:none;min-height:40px;opacity:1;font-size:12px;max-width:calc(100% - 20px);padding:7px 12px;background:rgba(7,19,38,.96);box-shadow:0 3px 10px #07132645;white-space:normal;text-align:center}
 .pv-floor{bottom:-58px}
 .pv:not(.is-playing) .pv-phone *,.pv:not(.is-playing) .pv-phone *::before,.pv:not(.is-playing) .pv-phone *::after,.pv:not(.is-playing) .pv-rim i{animation-play-state:paused!important}
 @media(min-width:1050px){
@@ -238,7 +240,7 @@ section#chatos,section#tinh-nang,section#tinh-thu{background:rgba(7,19,38,.76)!i
 html[data-motion-tier="static"].motion-ready [data-reveal]{opacity:1;transform:none!important;transition:none!important;animation:none!important}
 html[data-motion-tier="static"] .iphone *{animation:none!important}
 @media(max-width:600px){.hero .show[data-note-layout="side"]{padding-block:24px 50px}}
-@media(hover:hover) and (pointer:fine){.pv-play:hover span{background:#193a62;color:#eaf5ff}}
+@media(hover:hover) and (pointer:fine){.pv.manual .pv-play:hover span{background:#193a62;color:#eaf5ff}}
 
 .pv.manual .pv-phone *,.pv.manual .pv-phone *::before,.pv.manual .pv-phone *::after,.pv.manual .pv-rim i{animation:none!important;transition:none!important}
 .pv.manual .pv-phone .fill{opacity:1!important}
