@@ -1,0 +1,173 @@
+/* v4.3 Continuous Cinematic | additions only; the original design system is reused.
+   Loops are decorative and only run while their small scene is in the viewport. */
+:root{
+  --yh-scene-ease:cubic-bezier(.22,1,.36,1);
+}
+/* No floating stop badge. A small footer preference remains for accessibility. */
+.footer-meta{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap}
+.footer-motion{background:none;border:0;color:var(--yh-muted);font:inherit;font-size:var(--yh-type-xs);padding:8px 4px;min-height:36px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.footer-motion[hidden]{display:none}
+.footer-motion:focus-visible{outline:2px solid var(--yh-focus);outline-offset:2px}
+.footer-motion[aria-pressed=true]{color:var(--yh-accent)}
+/* The nav and every primary CTA respond without disturbing layout. */
+nav .nav-mods a:not(.btn,.logo){position:relative}
+nav .nav-mods a:not(.btn,.logo)::after{
+  content:"";position:absolute;bottom:5px;left:22%;right:22%;height:1px;
+  background:var(--yh-accent);opacity:0;transform:scaleX(.25);
+  transition:transform .22s var(--yh-scene-ease),opacity .22s
+}
+nav .nav-mods a:not(.btn,.logo):is(:hover,:focus-visible)::after{opacity:.9;transform:scaleX(1)}
+/* Hero light halo, painted once; the existing 3D phone and logo are retained. */
+#ai-stage{position:relative;isolation:isolate}
+#ai-stage::before{
+  content:"";position:absolute;inset:8% 4% 6%;z-index:-1;pointer-events:none;border-radius:50%;
+  background:radial-gradient(ellipse,rgba(77,156,255,.2) 0%,rgba(34,211,238,.07) 42%,transparent 72%);
+  opacity:.6;transform:scale(.96)
+}
+/* Tool cards stay readable. A slow traveling reflection emphasizes the four-tool sequence. */
+.road .tool-card::after{
+  content:"";position:absolute;z-index:-1;pointer-events:none;inset:0 auto 0 -54%;width:46%;
+  background:linear-gradient(90deg,transparent,rgba(159,220,255,.12),transparent);
+  transform:translateX(0) skewX(-14deg);opacity:0
+}
+.road .tool-card:nth-child(2){--scene-offset:2.4s}
+.road .tool-card:nth-child(3){--scene-offset:4.8s}
+.road .tool-card:nth-child(4){--scene-offset:7.2s}
+/* Short, single-flow demo. Only local surfaces and scenario tags change color. */
+.demo-heading{margin-bottom:clamp(24px,3.5vw,40px)}
+.demo-shell{
+  --demo-accent:#7dd3fc;--demo-tint:#184c6a;
+  border:1px solid var(--yh-panel-line);border-radius:22px;
+  overflow:hidden;background:linear-gradient(145deg,#152b47,#0b192e 75%);box-shadow:var(--yh-shadow);
+  min-width:0;max-width:1088px;margin:0 auto
+}
+.demo-shell[data-scenario="table"]{--demo-accent:#9be7c1;--demo-tint:#194d4b}
+.demo-shell[data-scenario="menu"]{--demo-accent:#d2c0ff;--demo-tint:#3a376d}
+.demo-choices{min-width:0;border:0;padding:14px 20px;margin:0;border-bottom:1px solid var(--yh-panel-line)}
+.demo-tags{display:flex;flex-wrap:wrap;gap:8px}
+.demo-tags label{--tag-ink:#7dd3fc;--tag-tint:#173d58;--tag-edge:#386981;position:relative;min-width:0;cursor:pointer;flex:0 1 auto}
+.demo-tags label:nth-child(2){--tag-ink:#9be7c1;--tag-tint:#194339;--tag-edge:#396b58}
+.demo-tags label:nth-child(3){--tag-ink:#d2c0ff;--tag-tint:#353050;--tag-edge:#655480}
+.demo-tags input{position:absolute;width:1px;height:1px;opacity:0}
+.demo-tags span{
+  display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:9px 19px;
+  color:var(--tag-ink);background:#10213b;border:1px solid var(--tag-edge);border-radius:11px;
+  font-size:var(--yh-type-sm);font-weight:650;text-align:center;line-height:1.3;transition:transform 200ms var(--yh-scene-ease)
+}
+.demo-tags svg{width:19px;height:19px;flex:none}
+.demo-tags input:checked+span{background:var(--tag-tint);border-color:var(--tag-ink);color:#fff;box-shadow:inset 0 -2px var(--tag-ink)}
+.demo-tags input:checked+span svg{color:var(--tag-ink)}
+.demo-tags input:focus-visible+span{outline:2px solid var(--yh-focus);outline-offset:3px}
+@media(hover:hover) and (pointer:fine){.demo-tags label:hover span{transform:translateY(-2px);background:var(--tag-tint);border-color:var(--tag-ink)}}
+.demo-tags label:active span{transform:scale(.98)}
+.demo-stage{
+  display:grid;grid-template-columns:minmax(0,1.15fr) 46px minmax(0,.9fr);align-items:center;min-width:0;
+  padding:18px 22px 22px;gap:10px
+}
+.demo-chat,.demo-task{min-width:0;display:flex;flex-direction:column;gap:10px}
+.demo-chat{min-height:142px;justify-content:center}
+.demo-bubble{padding:10px 14px;border-radius:12px;min-width:0;width:fit-content;max-width:96%;align-self:flex-start;background:#203b5c}
+.demo-customer{border-bottom-left-radius:4px}
+.demo-ai{align-self:flex-end;background:var(--demo-tint);border:1px solid #639dbe61;border-bottom-right-radius:4px}
+.demo-bubble small{display:flex;align-items:center;gap:5px;font-size:var(--yh-type-xs);font-weight:600;color:#c0d0e7;margin-bottom:5px}
+.demo-ai small{color:var(--demo-accent)}
+.demo-typing{display:inline-flex;align-items:center;gap:3px;margin-left:4px;opacity:0;flex:none}
+.demo-typing i{width:4px;height:4px;border-radius:50%;background:currentColor;display:block}
+.demo-bubble small svg{width:15px;height:15px;flex:none}
+.demo-bubble p{font-size:var(--yh-type-base);line-height:1.58;margin:0!important;color:var(--yh-text)!important;overflow-wrap:anywhere}
+.demo-connection{position:relative;display:grid;place-items:center;align-self:center;min-width:0}
+.demo-connection::before,.demo-connection::after{content:"";position:absolute;height:1px;width:100%;background:#5c8eb055;pointer-events:none}
+.demo-connection::after{width:48%;background:linear-gradient(90deg,transparent,var(--demo-accent),transparent);transform:translateX(-40%);opacity:.6}
+.demo-connection span{position:relative;z-index:1;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:1px solid var(--demo-accent);color:var(--demo-accent);background:#163553;font-size:16px;line-height:1}
+.demo-action-card{display:grid;grid-template-columns:36px minmax(0,1fr);align-items:start;gap:7px 11px;min-width:0;padding:15px;background:#0b1b31;border:1px solid var(--demo-accent);border-radius:14px}
+.demo-action-icon{grid-row:1/3;display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--demo-tint);color:var(--demo-accent)}
+.demo-action-icon svg{width:20px;height:20px}
+.demo-action-card h4{grid-column:2;font-size:clamp(1rem,1.5vw,1.23rem);line-height:1.35;letter-spacing:-.02em;color:var(--yh-text);margin:0}
+.demo-action-card p{grid-column:2;margin:0!important;color:var(--yh-secondary)!important;font-size:var(--yh-type-sm);line-height:1.55;overflow-wrap:anywhere}
+.demo-status{grid-column:2;justify-self:start;display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:999px;background:#59451d;color:#ffe19a;font-size:var(--yh-type-xs);font-weight:600;line-height:1.5}
+.demo-status::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+.demo-human{font-size:var(--yh-type-xs);line-height:1.5;color:var(--yh-muted)!important;margin:0!important;text-align:center}
+@media(max-width:700px){
+  .demo-choices{padding:12px}
+  .demo-tags{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+  .demo-tags span{flex-direction:column;gap:5px;padding:9px 4px;min-height:62px}
+  .demo-stage{grid-template-columns:1fr;gap:7px;padding:14px}
+  .demo-chat{min-height:154px}
+  .demo-connection{height:26px}
+  .demo-connection::before,.demo-connection::after{width:1px;height:100%}
+  .demo-connection::after{height:48%;transform:translateY(-40%)}
+  .demo-connection span{width:24px;height:24px;font-size:13px}
+  .demo-action-card{padding:12px}
+}
+@media(max-width:350px){.demo-choices,.demo-stage{padding-inline:10px}.demo-bubble{max-width:100%;padding:9px 11px}.demo-tags span{font-size:11px}.demo-action-card{gap:6px 8px;grid-template-columns:30px minmax(0,1fr)}.demo-action-icon{width:30px;height:30px}}
+/* Close with a warm, slow light field. It remains behind stable copy. */
+#bat-dau{position:relative;isolation:isolate}
+#bat-dau::before{
+  content:"";position:absolute;z-index:-1;pointer-events:none;inset:0 8% 12%;opacity:.4;
+  background:radial-gradient(ellipse at center,rgba(32,112,207,.26),rgba(126,131,242,.06) 42%,transparent 72%)
+}
+#bat-dau>.w{position:relative}
+/* Only transform and opacity are animated. No visual noise from text drifting. */
+@keyframes yh-breathe{0%,100%{transform:scale(.96);opacity:.38}50%{transform:scale(1.04);opacity:.82}}
+@keyframes yh-sheen{0%,76%{transform:translateX(0) skewX(-14deg);opacity:0}80%{opacity:.7}94%{transform:translateX(370%) skewX(-14deg);opacity:.3}100%{transform:translateX(370%) skewX(-14deg);opacity:0}}
+@keyframes yh-ring{0%,100%{transform:translate(-50%,-50%) scale(.92);opacity:.35}50%{transform:translate(-50%,-50%) scale(1.045);opacity:.8}}
+@keyframes yh-dot{0%,100%{transform:scale(.88);opacity:.65}50%{transform:scale(1.13);opacity:1}}
+@keyframes yh-connect{0%,100%{transform:translateX(-50%);opacity:.35}50%{transform:translateX(50%);opacity:1}}
+@keyframes yh-connect-v{0%,100%{transform:translateY(-50%);opacity:.35}50%{transform:translateY(50%);opacity:1}}
+@keyframes yh-stagger{from{transform:translateY(10px);opacity:.35}to{transform:translateY(0);opacity:1}}
+@keyframes yh-icon-arrive{from{transform:translateY(6px) scale(.9);opacity:.5}to{transform:translateY(0) scale(1);opacity:1}}
+/* Set the animation once; change its play state (not its name) as scenes leave/reenter. */
+html.continuous-ready:not([data-motion-tier="static"]) #ai-stage::before{animation:yh-breathe 8s ease-in-out infinite paused}
+html.continuous-ready:not([data-motion-tier="static"]) .road .tool-card::after{animation:yh-sheen 11s ease-in-out infinite paused;animation-delay:var(--scene-offset,0s)}
+html.continuous-ready:not([data-motion-tier="static"]) .feature-visual::before{animation:yh-ring 8s ease-in-out infinite paused}
+html.continuous-ready:not([data-motion-tier="static"]) .feature-visual::after{animation:yh-ring 10s ease-in-out -3s infinite paused}
+html.continuous-ready:not([data-motion-tier="static"]) .demo-connection::after{animation:yh-connect 3s ease-in-out infinite paused}
+html.continuous-ready:not([data-motion-tier="static"]) #bat-dau::before{animation:yh-breathe 9s ease-in-out infinite paused}
+@media(max-width:700px){html.continuous-ready:not([data-motion-tier="static"]) .demo-connection::after{animation-name:yh-connect-v}}
+html.continuous-ready:not(.motion-suspended):not([data-motion-tier="static"]) .is-scene-visible#top #ai-stage::before,
+html.continuous-ready:not(.motion-suspended):not([data-motion-tier="static"]) .is-scene-visible.tool-card::after,
+html.continuous-ready:not(.motion-suspended):not([data-motion-tier="static"]) .is-scene-visible.feature-visual::before,
+html.continuous-ready:not(.motion-suspended):not([data-motion-tier="static"]) .is-scene-visible.feature-visual::after,
+html.continuous-ready:not(.motion-suspended):not([data-motion-tier="static"]) .is-scene-visible .demo-connection::after,
+html.continuous-ready:not(.motion-suspended):not([data-motion-tier="static"]) .is-scene-visible#bat-dau::before{animation-play-state:running}
+/* One-time internal cadence, in addition to existing scroll reveal. */
+html.continuous-ready:not([data-motion-tier="static"]) .is-scene-entering.tool-card>i{animation:yh-icon-arrive .55s var(--yh-scene-ease) var(--reveal-delay,0ms) backwards}
+html.continuous-ready:not([data-motion-tier="static"]) .is-scene-entering.feature-controls .feature-tab-icon,
+html.continuous-ready:not([data-motion-tier="static"]) .is-scene-entering.demo-choices .demo-tags span{animation:yh-icon-arrive .45s var(--yh-scene-ease) backwards}
+html.continuous-ready:not([data-motion-tier="static"]) .is-scene-entering.feature-controls button:nth-child(2) .feature-tab-icon,
+html.continuous-ready:not([data-motion-tier="static"]) .is-scene-entering.demo-choices label:nth-child(2) span{animation-delay:75ms}
+html.continuous-ready:not([data-motion-tier="static"]) .is-scene-entering.feature-controls button:nth-child(3) .feature-tab-icon,
+html.continuous-ready:not([data-motion-tier="static"]) .is-scene-entering.demo-choices label:nth-child(3) span{animation-delay:150ms}
+html.continuous-ready:not([data-motion-tier="static"]) .is-scene-entering.feature-controls button:nth-child(4) .feature-tab-icon{animation-delay:225ms}
+html.continuous-ready:not([data-motion-tier="static"]) .is-scene-entering.feature-controls button:nth-child(5) .feature-tab-icon{animation-delay:300ms}
+html.continuous-ready:not([data-motion-tier="static"]) .is-scene-entering#bat-dau h2{animation:yh-stagger .55s var(--yh-scene-ease) backwards}
+html.continuous-ready:not([data-motion-tier="static"]) .is-scene-entering#bat-dau p{animation:yh-stagger .55s .12s var(--yh-scene-ease) backwards}
+html.continuous-ready:not([data-motion-tier="static"]) .is-scene-entering#bat-dau .btn{animation:yh-stagger .55s .2s var(--yh-scene-ease) backwards}
+/* Low motion budget: remove large recurring reflections; keep small animated signals. */
+html[data-motion-tier="balanced"] .road .tool-card::after,
+html[data-motion-tier="balanced"] .feature-visual::after{animation:none!important}
+html[data-motion-tier="balanced"] #ai-stage::before,
+html[data-motion-tier="balanced"] #bat-dau::before{animation-duration:12s!important}
+html[data-motion-tier="static"] *,
+html[data-motion-tier="static"] *::before,
+html[data-motion-tier="static"] *::after{animation:none!important;transition:none!important}
+html[data-motion-tier="static"]{scroll-behavior:auto!important}
+html[data-motion-tier="static"] .btn:hover,
+html[data-motion-tier="static"] .btn:active,
+html[data-motion-tier="static"] nav .logo:hover .logo-mark,
+html[data-motion-tier="static"] .demo-tags label:hover span,
+html[data-motion-tier="static"] .demo-tags label:active span{transform:none!important}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  .demo-tags label:hover span,.demo-tags label:active span{transform:none!important}
+}
+@media print{.footer-motion{display:none!important}}
+
+/* Balanced mode retains a tiny compositor-only pulse instead of the larger card reflection. */
+.road .tool-card>i{position:relative}
+html.continuous-ready[data-motion-tier="balanced"] .road .tool-card>i::after{
+  content:"";position:absolute;inset:-3px;border:1px solid #7dd3fc;
+  border-radius:inherit;pointer-events:none;opacity:.45;
+  animation:yh-dot 5.5s ease-in-out infinite paused;animation-delay:var(--scene-offset,0s)
+}
+html.continuous-ready:not(.motion-suspended)[data-motion-tier="balanced"] .is-scene-visible.tool-card>i::after{animation-play-state:running}

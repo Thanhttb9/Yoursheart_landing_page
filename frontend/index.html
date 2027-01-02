@@ -3,13 +3,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Your Hearths | Trợ lý AI cho quán ăn, quán cà phê</title>
-<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&family=Playfair+Display:ital,wght@0,700;0,900;1,700&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#071326">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,700;0,900;1,700&display=swap" rel="stylesheet">
 
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/premium.css">
+<link rel="stylesheet" href="css/showcase.css">
+<link rel="stylesheet" href="css/continuous.css">
 </head>
 <body>
-<nav><div class="w">
-  <a class="logo" href="#top">
+<div class="intro" aria-hidden="true" hidden></div>
+<nav aria-label="Điều hướng chính"><div class="w">
+  <a class="logo" href="#top" aria-label="Your Hearths — về đầu trang">
     <svg class="logo-mark" viewBox="0 0 64 64" fill="none" aria-hidden="true">
       <defs>
         <linearGradient id="yh-bubble" x1="12" y1="8" x2="54" y2="56" gradientUnits="userSpaceOnUse">
@@ -33,27 +40,28 @@
     </svg>
     <span class="logo-text">Your Hearths</span>
   </a>
-  <a href="#chatos">ChatOS</a>
-  <a class="btn" href="#bat-dau">Dùng thử</a>
+  <div class="nav-mods"><a href="#tinh-nang" data-m="0">Hộp thư</a><a href="#tinh-nang" data-m="1">Đơn hàng</a><a href="#tinh-nang" data-m="2">Đặt bàn</a><a href="#tinh-nang" data-m="3">Thực đơn</a><a href="#tinh-nang" data-m="4">Báo cáo</a></div>
+  <a class="btn" href="#chatos">Bốn công cụ</a>
 </div></nav>
-<canvas class="page-flow" id="page-flow" aria-hidden="true"></canvas>
+<canvas class="page-flow" id="page-flow" aria-hidden="true" hidden></canvas>
+<div class="scroll-progress" id="scroll-progress" aria-hidden="true"><span></span></div>
 
 <!-- ==================== 1. ĐẦU ==================== -->
 <header class="part part-dau" id="dau"><i class="part-bg" aria-hidden="true"></i>
-<section class="hero" id="top"><div class="w"><div><h1>Bếp lo món,<br> AI lo khách, <em>quán luôn đỏ lửa.</em></h1>
-<p>Trợ lý AI cho quán ăn, quán cà phê: trả lời khách, ghi món, giữ bàn trên Messenger, Instagram, Zalo và chat web, cả ngoài giờ. Nhân viên quyết mọi bước liên quan đến tiền.</p><a class="btn" id="hero-cta" href="#chatos">Xem ChatOS</a></div>
-<div class="show" id="ai-stage">
+<section class="hero" id="top" data-motion-scene="hero"><div class="w" data-reveal="hero"><div><h1 class="canon"><span data-canon>Bạn giữ lửa bếp,</span><span data-canon>chúng tôi giữ</span><span><em data-canon>từng vị khách.</em></span></h1>
+<p>Trợ lý AI cho quán ăn, quán cà phê: trả lời khách, ghi món, giữ bàn trên Messenger, Instagram, Zalo và chat web, cả ngoài giờ. Nhân viên quyết mọi bước liên quan đến tiền.</p><a class="btn" id="hero-cta" href="#chatos">Khám phá bốn công cụ</a></div>
+<div class="show" id="ai-stage" data-note-layout="stacked">
 <div class="pv" id="pv">
 <div class="pv-floor" aria-hidden="true"></div>
 <div class="pv-rig" id="pv-rig">
 <div class="pv-body" id="pv-body" aria-hidden="true"></div>
 <div class="pv-rim" aria-hidden="true"><i></i></div>
-<div class="pv-phone" id="pv-phone" aria-hidden="true">
+<div class="pv-phone" id="pv-phone" data-view="full" aria-hidden="true">
         <div class="pv-head pv-head-chat"><b id="pv-who">Hoàng Yến</b><small id="pv-ch">Messenger</small></div>
         <div class="pv-head pv-head-panel"><b>Tích hợp ChatOS</b><span class="pv-ai">✦ Tích hợp</span></div>
         <div class="pv-tabs"><i>Khách</i><i>Món</i><i>Giao hàng</i><i>Đặt bàn</i></div>
         <div class="pv-view">
-          <div class="pv-s pv-lock" data-view="full"><small>Thứ Sáu, giờ cao điểm</small><b class="pv-clock">19:08</b><p class="pv-line">Bếp đang kín tay.<br>Điện thoại lại rung.</p><div class="pv-push" data-tap><img src="img/chatos-icon.png" alt="" width="34" height="34"><div><b>Hoàng Yến gửi một ảnh</b><span>cho mik 2 to nay vs 1 tra dao cam sa…</span></div></div></div>
+          <div class="pv-s pv-lock on" data-view="full"><small>Thứ Sáu, giờ cao điểm</small><b class="pv-clock">19:08</b><p class="pv-line">Bếp đang kín tay.<br>Điện thoại lại rung.</p><div class="pv-push" data-tap><img src="img/chatos-icon.png" alt="" width="34" height="34"><div><b>Hoàng Yến gửi một ảnh</b><span>cho mik 2 to nay vs 1 tra dao cam sa…</span></div></div></div>
           <div class="pv-s pv-chat" data-view="chat" data-who="Hoàng Yến|Messenger"><p class="fill pv-photo" data-say="AI đọc được ảnh|Nhìn hình là biết món khách hỏi"><span class="pv-pic"><svg viewBox="0 0 240 120" preserveAspectRatio="xMidYMid slice"><defs><radialGradient id="ph-n"><stop stop-color="#f3b65c"/><stop offset="1" stop-color="#c06a1c"/></radialGradient></defs><path fill="#5a3218" d="M0 0h240v120H0z"/><path stroke="#6d4122" stroke-width="3" d="M0 22h240M0 58h240M0 95h240"/><ellipse cx="124" cy="70" rx="74" ry="60" fill="#2f1809" opacity=".55"/><ellipse cx="120" cy="62" rx="72" ry="57" fill="#f7f9fc"/><ellipse cx="120" cy="62" rx="72" ry="57" fill="none" stroke="#2a55b8" stroke-width="2.5" stroke-dasharray="7 5"/><ellipse cx="120" cy="62" rx="60" ry="46" fill="url(#ph-n)"/><g fill="none" stroke="#fff3d6" stroke-width="3.4" stroke-linecap="round"><path d="M76 68c18-20 34 14 54-6s30 10 38-2M80 80c20-14 36 12 56-4s22 6 30-2M84 52c16-12 30 8 44-4M92 92c18-10 34 6 52-4"/></g><g fill="#b5654f" stroke="#e9b09c" stroke-width="2"><ellipse cx="104" cy="50" rx="19" ry="10" transform="rotate(-18 104 50)"/><ellipse cx="132" cy="46" rx="19" ry="10" transform="rotate(12 132 46)"/><ellipse cx="121" cy="66" rx="20" ry="10" transform="rotate(-6 121 66)"/></g><g fill="none" stroke="#3FA83A" stroke-width="3"><circle cx="150" cy="70" r="4"/><circle cx="92" cy="72" r="4"/><circle cx="138" cy="86" r="4"/><circle cx="112" cy="34" r="3.5"/><circle cx="156" cy="54" r="3.5"/></g><g fill="#d8301f"><circle cx="146" cy="60" r="3.4"/><circle cx="104" cy="82" r="3.4"/></g><path d="M214 84a16 16 0 0 1-30-10z" fill="#9ed04b" stroke="#e8f6c4" stroke-width="2"/></svg><i></i></span>cho mik 2 to nay vs 1 tra dao cam sa, it cay nha</p><em class="pv-hear fill"><b>✦ AI đọc ảnh:</b> Phở bò tái</em><p data-say="Trả lời khách ngay|Cả khi quán đã đóng cửa" class="ai fill">Dạ 2 Phở bò tái, 1 Trà đào cam sả, ít cay. Mình lấy tại quán hay giao ạ?</p><p data-say="Lấy đủ thông tin|Tên, số điện thoại, địa chỉ" class="fill">giao nha, 25 Lê Thánh Tôn, Q1. Hoàng Yến 09xx xxx xxx</p></div>
           <div class="pv-s pv-read" data-view="panel" data-ai data-auto><b class="pv-stat">✦ AI đang đọc đoạn chat</b><div class="pv-scan"><p><q class="mk" data-t="Món, từ ảnh" data-say="Bấm Tích hợp, AI đọc hết|Cả chữ, ảnh và tin thoại">2 Phở bò tái</q><br><q class="mk" data-t="Món">1 tra dao cam sa</q><br><q class="mk" data-t="Ghi chú">it cay</q> nha</p><p>giao nha<br><q class="mk" data-t="Địa chỉ" data-say="Tự nhặt thông tin|Không ai phải chép tay">25 Lê Thánh Tôn, Q1</q></p><p><q class="mk" data-t="Tên">Hoàng Yến</q><br><q class="mk" data-t="Số ĐT">09xx xxx xxx</q></p></div></div>
           <div class="pv-s" data-view="panel" data-tab="0" data-auto><div class="pv-f"><span>Họ và tên</span><b data-say="AI điền thông tin khách|Tên, số điện thoại, địa chỉ" class="fill">Hoàng Yến</b></div><div class="pv-f"><span>Số điện thoại</span><b class="fill">09xx xxx xxx</b></div><div class="pv-f"><span>Địa chỉ</span><b class="fill">25 Lê Thánh Tôn, Q1</b></div><div class="pv-f"><span>Ghi chú &amp; lưu ý</span><b data-say="Giữ lưu ý của khách|Ít cay, không hành, dị ứng" class="fill">Ít cay</b></div><em class="pv-ok fill">✓ AI điền xong</em></div>
@@ -67,7 +75,7 @@
         </div>
         <div class="pv-glass"></div>
       </div>
-<button type="button" class="pv-play" id="pv-play" aria-label="Tạm dừng trình chiếu"><span>Đang dừng, bấm để chạy tiếp</span></button>
+<button type="button" class="pv-play" id="pv-play" aria-label="Tạm dừng trình chiếu"><span>Tạm dừng minh họa</span></button>
 <div class="pv-fly" id="pv-fly" aria-hidden="true"></div>
 <div class="pv-fly pv-mouse" id="pv-mouse" aria-hidden="true"></div>
 </div>
@@ -78,79 +86,83 @@
 
 <!-- ==================== 2. THÂN ==================== -->
 <main class="part part-than" id="than"><i class="part-bg" aria-hidden="true"></i>
-<section class="dark" id="chatos"><div class="w">
-<h2>AI tích hợp ngay trong ChatOS</h2><p class="duo-sub">Mọi kênh về một hộp thư. Bấm vào từng khách để xem AI xử lý ra sao.</p>
-<div class="osw" id="osw">
-    <div class="osw-bar"><img src="img/chatos-icon.png" width="40" height="40" alt=""><div><b>ChatOS</b><span>Hộp thư chung cho quán ăn</span></div><em>1 trong 4 công cụ của Your Hearths</em><button type="button" id="osw-play">Tạm dừng</button></div>
-    <div class="osw-list" role="tablist" aria-label="Chọn khách để xem AI xử lý">
-      <button type="button" role="tab" id="osw-t0" aria-controls="osw-p0" aria-selected="true"><i style="--ch:#0F2A6B">T</i><b>Tuấn</b><small>Zalo</small><span>ad ơi pho bo bn tiền z</span></button>
-      <button type="button" role="tab" id="osw-t1" aria-controls="osw-p1" aria-selected="false" tabindex="-1"><i style="--ch:#2F7D2A">SJ</i><b>Sarah Johnson</b><small>Chat web</small><span>Hi, can I order 2 spaghetti…</span></button>
-      <button type="button" role="tab" id="osw-t2" aria-controls="osw-p2" aria-selected="false" tabindex="-1"><i style="--ch:#1F6FEB">H</i><b>Hương</b><small>Messenger</small><span>Tin nhắn thoại 0:06</span></button>
-      <button type="button" role="tab" id="osw-t3" aria-controls="osw-p3" aria-selected="false" tabindex="-1"><i style="--ch:#C2347E">BN</i><b>Bảo Ngọc</b><small>Instagram</small><span>mình dị ứng tôm, gỏi cuốn…</span><em>Cần nhân viên</em></button>
-      <button type="button" role="tab" id="osw-t4" aria-controls="osw-p4" aria-selected="false" tabindex="-1"><i style="--ch:#8A4B06">TT</i><b>Thu Trang</b><small>Messenger</small><span>quán có chỗ đậu xe hơi ko</span><em>Cần nhân viên</em></button>
+<section class="dark tools-section" id="chatos"><div class="w">
+<div class="tools-intro" data-reveal="up"><h2 data-canon>Bốn công cụ. Một hệ vận hành.</h2><p class="duo-sub" data-canon>Mỗi công cụ giải quyết một phần công việc cốt lõi — để bạn chăm khách tốt hơn, vận hành nhẹ nhàng hơn và luôn nắm quyền kiểm soát. ChatOS là trọng tâm hiện tại.</p></div>
+<ol class="road tools-grid" id="road">
+<li class="tool-card tool-customer" data-reveal="card" data-motion-scene="tool"><i><img src="img/chatos-icon.png" alt="" width="44" height="44"></i><h3>ChatOS</h3><p class="tool-purpose">Chăm sóc khách hàng</p><p>Hợp nhất Messenger, Instagram, Zalo và web chat; AI hỗ trợ trả lời, ghi nhận đơn và đặt bàn trong một hộp thư chung.</p></li>
+<li class="tool-card" data-reveal="card" data-motion-scene="tool"><i><img src="img/rota.svg" alt="" width="44" height="44"></i><h3>RotaOS</h3><p class="tool-purpose">Quản lý đội ngũ</p><p>Sắp xếp ca làm, theo dõi chấm công, tiếp nhận yêu cầu đổi ca và xin nghỉ — rõ ràng cho cả quản lý lẫn nhân viên.</p></li>
+<li class="tool-card" data-reveal="card" data-motion-scene="tool"><i><img src="img/penny.svg" alt="" width="44" height="44"></i><h3>PennyOS</h3><p class="tool-purpose">Kiểm soát tài chính</p><p>Theo dõi thu chi, chốt két, công nợ, lương và hiệu quả kinh doanh để chủ quán hiểu dòng tiền mỗi ngày.</p></li>
+<li class="tool-card" data-reveal="card" data-motion-scene="tool"><i><img src="img/pilot.svg" alt="" width="44" height="44"></i><h3>PilotOS</h3><p class="tool-purpose">Trợ lý AI điều phối</p><p>Kết nối quy trình trên RotaOS và PennyOS, hỗ trợ xử lý công việc và luôn xin xác nhận trước những thao tác quan trọng.</p></li>
+</ol>
+</div></section>
+<section id="tinh-nang" class="showcase-section"><div class="w">
+  <header class="showcase-heading" data-reveal="up">
+    <div><span class="section-product"><img src="img/chatos-icon.png" width="23" height="23" alt="">ChatOS</span><h2>Trong ChatOS có gì?</h2></div>
+    <p>Khám phá năm tính năng hỗ trợ quán chăm sóc khách hàng mỗi ngày.</p>
+  </header>
+  <div class="mod feature-explorer" id="mod" data-reveal="media" data-active-feature="0">
+    <div class="feature-controls" data-motion-scene="feature-controls">
+      <div class="mod-tabs" role="tablist" aria-label="Tính năng ChatOS"><button type="button" role="tab" aria-selected="true" data-heading="Một nơi cho   mọi cuộc hội thoại" data-detail="Gom tin nhắn từ nhiều kênh vào một hộp thư, với AI hỗ trợ phản hồi." data-tags="Nhiều kênh, một hộp thư|AI hỗ trợ phản hồi"><i class="feature-tab-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4V5Z"/><path d="M8 9h8M8 12h5"/></svg></i><b>Hộp thư</b><span class="tab-description sr">Mọi kênh nhắn tin về một chỗ.</span><i class="tab-timer" aria-hidden="true"></i></button><button type="button" role="tab" aria-selected="false" data-heading="Từ lời nhắn đến đơn hàng" data-detail="Ghi nhận món và tổng tiền; nhân viên kiểm tra trước khi xác nhận." data-tags="Ghi món từ hội thoại|Nhân viên xác nhận"><i class="feature-tab-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14l1 15H4L5 5Z"/><path d="M9 5V3h6v2M8 10h8M8 14h6"/></svg></i><b>Đơn hàng</b><span class="tab-description sr">AI điền sẵn đơn, nhân viên xem lại rồi mới gửi.</span><i class="tab-timer" aria-hidden="true"></i></button><button type="button" role="tab" aria-selected="false" data-heading="Giữ bàn ngay khi khách cần" data-detail="Nắm tình trạng bàn và ghi nhận yêu cầu đặt chỗ của quý khách." data-tags="Theo dõi bàn trống|Ghi nhận yêu cầu đặt bàn"><i class="feature-tab-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4m-7 7 2 2 4-4"/></svg></i><b>Đặt bàn</b><span class="tab-description sr">Biết ngay bàn nào còn trống.</span><i class="tab-timer" aria-hidden="true"></i></button><button type="button" role="tab" aria-selected="false" data-heading="Thực đơn luôn ở trong tầm tay" data-detail="Món và giá tập trung một nơi giúp AI hỗ trợ khách đúng thông tin." data-tags="Thông tin món ăn|Giá rõ ràng"><i class="feature-tab-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14v16H5zM9 8h6M9 12h6M9 16h4"/></svg></i><b>Thực đơn</b><span class="tab-description sr">Giá và món một nơi để AI trả lời đúng.</span><i class="tab-timer" aria-hidden="true"></i></button><button type="button" role="tab" aria-selected="false" data-heading="Nhìn nhanh hoạt động trong ngày" data-detail="Theo dõi đơn hàng, lượt đặt bàn và hội thoại AI trong ngày." data-tags="Tổng hợp đơn hàng|Theo dõi hội thoại"><i class="feature-tab-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V4M4 20h16M8 16v-4M12 16V8M16 16V5M20 16v-6"/></svg></i><b>Báo cáo</b><span class="tab-description sr">Cuối ngày xem nhanh quán chạy ra sao.</span><i class="tab-timer" aria-hidden="true"></i></button></div>
+    </d>
+    <div class="feature-stage">
+      <div class="feature-story" id="feature-story" data-motion-scene="feature-story">
+        <h3 id="feature-heading">Một nơi cho mọi cuộc hội thoại</h3>
+        <p class="feature-summary" id="feature-summary">Gom tin nhắn từ nhiều kênh vào một hộp thư, với AI hỗ trợ phản hồi.</p>
+        <ul class="feature-benefits" id="feature-benefits"><li>Nhiều kênh, một hộp thư</li><li>AI hỗ trợ phản hồi</li></ul>
+      </div>
+      <div class="feature-visual" aria-label="Minh họa tính năng" data-motion-scene="feature-visual">
+        <div class="feature-device">
+          <div class="iphone"><i class="ip-island"></i><div class="ip-p on"><h4>Hộp thư</h4><div class="bb" style="--k:0">ad ơi phở bò bao nhiêu z</div><div class="bb me" style="--k:4">Dạ 65.000đ ạ. Mình dùng tại quán hay giao?</div><div class="bb" style="--k:8">giao 2 tô nha</div><div class="bb me typing" style="--k:11"><u></u><u></u><u></u></div></div><div class="ip-p"><h4>Đơn hàng</h4><p class="row" style="--k:0"><span>2 × Phở bò tái</span><b>130.000đ</b></p><p class="row" style="--k:1"><span>1 × Trà đào cam sả</span><b>45.000đ</b></p><p class="row sum" style="--k:2"><span>Tổng tiền</span><b><i data-n="175000" data-s="đ">0</i></b></p><div class="go-btn">Lên đơn &amp; tạo QR</div></div><div class="ip-p"><h4>Đặt bàn</h4><div class="tb"><i class="" style="--k:0">1</i><i class="busy" style="--k:1">2</i><i class="busy" style="--k:2">3</i><i class="" style="--k:3">4</i><i class="" style="--k:4">5</i><i class="pick" style="--k:5">6</i><i class="busy" style="--k:6">7</i><i class="" style="--k:7">8</i><i class="" style="--k:8">9</i></div><p class="row" style="--k:0"><span>Emma · 4 người</span><b>19:00</b></p><p class="row" style="--k:1"><span>Bàn 6</span><b>Đã giữ</b></p></div><div class="ip-p"><h4>Thực đơn</h4><p class="row dish" style="--k:0"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" fill="#e6a04a"/><path d="M10 22q7-8 14 0t14 0M12 30q6-6 12 0t12 0" stroke="#fff3d6" stroke-width="3" fill="none"/><circle cx="30" cy="16" r="5" fill="#a85a48"/></svg><span>Phở bò tái</span><b>65.000đ</b></p><p class="row dish" style="--k:1"><svg viewBox="0 0 48 48"><path d="M13 8h22l-3 34H16z" fill="#f59e0b"/><circle cx="35" cy="11" r="7" fill="#fb923c"/><path d="M22 4l5 30" stroke="#3fa845" stroke-width="3"/></svg><span>Trà đào cam sả</span><b>45.000đ</b></p><p class="row dish" style="--k:2"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" fill="#e8edf5"/><circle cx="24" cy="24" r="13" fill="#f4c04e"/><circle cx="24" cy="21" r="7" fill="#d8301f"/></svg><span>Spaghetti</span><b>Còn món</b></p></div><div class="ip-p"><h4>Báo cáo</h4><p class="row" style="--k:0"><span>Đơn hôm nay</span><b><i data-n="24" data-s="">0</i></b></p><p class="row" style="--k:1"><span>Đặt bàn</span><b><i data-n="7" data-s="">0</i></b></p><p class="row" style="--k:2"><span>AI trả lời</span><b><i data-n="58" data-s=" tin">0</i></b></p><div class="ip-bar"><i style="height:35%;--k:0"></i><i style="height:55%;--k:1"></i><i style="height:45%;--k:2"></i><i style="height:70%;--k:3"></i><i style="height:62%;--k:4"></i><i style="height:95%;--k:5"></i></div></div><small>Số liệu minh hoạ</small></div>
+        </div>
+      </div>
     </div>
-    <div class="osw-view">
-      <article class="osw-p on" role="tabpanel" id="osw-p0" aria-labelledby="osw-t0">
-        <div class="osw-chat"><div class="osw-who"><i style="--ch:#0F2A6B">T</i><b>Tuấn</b><small>Zalo</small></div>
-          <ol><li class="osw-m g"><small>Khách</small><span>ad ơi pho bo bn tiền z</span></li><li class="osw-m a"><small>✦ AI trả lời</small><span>Dạ phở bò tái 65.000đ ạ, anh/chị dùng mấy tô để em ghi nha</span></li><li class="osw-m g"><small>Khách</small><span>cho 2 tô it hanh, mang ve nha</span></li><li class="osw-m a"><small>✦ AI trả lời</small><span>Dạ em ghi 2 phở bò tái, ít hành, mang về ạ. Anh/chị cho em xin họ tên và số điện thoại nha.</span></li></ol>
-          <div class="osw-type" aria-hidden="true"><span>Nhập tin nhắn…</span><i>➤</i></div></div>
-        <div class="osw-ai"><h3>Đọc được chữ tắt, gõ sai</h3><div class="osw-s">Khách nhắn sao cũng hiểu. Gặp chữ mới, AI lưu lại cho lần sau.</div>
-          <div class="osw-sum"><strong><i aria-hidden="true">✦</i> AI tóm tắt khách</strong><dl><div><dt>pho bo</dt><dd>Phở bò tái</dd></div><div><dt>bn tiền</dt><dd>bao nhiêu tiền</dd></div><div><dt>it hanh</dt><dd>ghi chú: ít hành</dd></div></dl><div class="osw-next"><small>Việc tiếp theo</small>Chờ khách gửi tên và số điện thoại.</div></div></div>
-      </article>
-      <article class="osw-p" role="tabpanel" id="osw-p1" aria-labelledby="osw-t1">
-        <div class="osw-chat"><div class="osw-who"><i style="--ch:#2F7D2A">SJ</i><b>Sarah Johnson</b><small>Chat web</small></div>
-          <ol><li class="osw-m g"><small>Khách</small><span>Hi, can I order 2 spaghetti bolognese for delivery?</span><em>Bản dịch: Chào quán, cho mình đặt 2 mì Ý sốt bò bằm giao tận nơi được không?</em></li><li class="osw-m a"><small>✦ AI trả lời</small><span>Yes, we deliver. Could you share your full address, please?</span></li><li class="osw-m g"><small>Khách</small><span>25 Le Thanh Ton, District 1</span><em>Bản dịch: 25 Lê Thánh Tôn, Quận 1</em></li></ol>
-          <div class="osw-type" aria-hidden="true"><span>Nhập tin nhắn…</span><b>Dịch sang tiếng Anh</b><i>➤</i></div></div>
-        <div class="osw-ai"><h3>Khách nước ngoài, quán đọc tiếng Việt</h3><div class="osw-s">Tin của khách có bản dịch bên dưới. Câu trả lời dịch sang tiếng của khách.</div>
-          <div class="osw-sum"><strong><i aria-hidden="true">✦</i> AI tóm tắt khách</strong><dl><div><dt>Nhu cầu</dt><dd>Đặt món</dd></div><div><dt>Món</dt><dd>2 Mì Ý sốt bò bằm</dd></div><div><dt>Giao tới</dt><dd>25 Lê Thánh Tôn, Quận 1</dd></div></dl><div class="osw-next"><small>Việc tiếp theo</small>Nhân viên lên đơn và báo tổng tiền.</div></div></div>
-      </article>
-      <article class="osw-p" role="tabpanel" id="osw-p2" aria-labelledby="osw-t2">
-        <div class="osw-chat"><div class="osw-who"><i style="--ch:#1F6FEB">H</i><b>Hương</b><small>Messenger</small></div>
-          <ol><li class="osw-m v"><small>Khách</small><span class="osw-voice"><b aria-hidden="true">▶</b><span aria-hidden="true"><i style="height:6px"></i><i style="height:18px"></i><i style="height:8px"></i><i style="height:10px"></i><i style="height:21px"></i><i style="height:7px"></i><i style="height:13px"></i><i style="height:8px"></i><i style="height:12px"></i><i style="height:22px"></i><i style="height:8px"></i><i style="height:8px"></i><i style="height:12px"></i><i style="height:12px"></i><i style="height:21px"></i><i style="height:8px"></i><i style="height:9px"></i><i style="height:16px"></i><i style="height:12px"></i><i style="height:18px"></i><i style="height:7px"></i><i style="height:13px"></i></span>0:06</span><em>AI nghe được: “Cho chị hai cơm gà xối mỡ với một sinh tố bơ, chị ghé lấy nha”</em></li><li class="osw-m a"><small>✦ AI trả lời</small><span>Dạ em ghi 2 cơm gà xối mỡ, 1 sinh tố bơ, chị ghé lấy ạ. Chị cho em xin họ tên và số điện thoại nha.</span></li></ol>
-          <div class="osw-type" aria-hidden="true"><span>Nhập tin nhắn…</span><i>➤</i></div></div>
-        <div class="osw-ai"><h3>Nghe tin nhắn thoại</h3><div class="osw-s">AI chép lời thành chữ rồi trả lời. Nhân viên không cần mở loa.</div>
-          <div class="osw-sum"><strong><i aria-hidden="true">✦</i> AI tóm tắt khách</strong><dl><div><dt>Nhu cầu</dt><dd>Đặt món</dd></div><div><dt>Món</dt><dd>2 Cơm gà xối mỡ, 1 Sinh tố bơ</dd></div><div><dt>Hình thức</dt><dd>Mang về</dd></div></dl><div class="osw-next"><small>Việc tiếp theo</small>Chờ khách gửi tên và số điện thoại.</div></div></div>
-      </article>
-      <article class="osw-p" role="tabpanel" id="osw-p3" aria-labelledby="osw-t3">
-        <div class="osw-chat"><div class="osw-who"><i style="--ch:#C2347E">BN</i><b>Bảo Ngọc</b><small>Instagram</small></div>
-          <ol><li class="osw-m g"><small>Khách</small><span>mình dị ứng tôm, gỏi cuốn có tôm ko</span></li><li class="osw-m a"><small>✦ AI trả lời</small><span>Dạ gỏi cuốn tôm thịt có tôm ạ, anh/chị bị dị ứng tôm thì không nên dùng món này. Em đã nhờ bếp xem thêm món nào an toàn cho anh/chị nha.</span></li></ol>
-          <div class="osw-type" aria-hidden="true"><span>Nhập tin nhắn…</span><i>➤</i></div></div>
-        <div class="osw-ai"><h3>Cẩn thận khi khách dị ứng</h3><div class="osw-s">AI chỉ nói theo mô tả món. Chưa chắc thì hỏi bếp, không đoán.</div>
-          <div class="osw-sum"><strong><i aria-hidden="true">✦</i> AI tóm tắt khách</strong><dl><div><dt>Lưu ý</dt><dd>Dị ứng tôm</dd></div><div><dt>Nên tránh</dt><dd>Gỏi cuốn tôm thịt</dd></div></dl><div class="osw-next"><small>Việc tiếp theo</small>Cần nhân viên: bếp xác nhận món an toàn.</div></div></div>
-      </article>
-      <article class="osw-p" role="tabpanel" id="osw-p4" aria-labelledby="osw-t4">
-        <div class="osw-chat"><div class="osw-who"><i style="--ch:#8A4B06">TT</i><b>Thu Trang</b><small>Messenger</small></div>
-          <ol><li class="osw-m g"><small>Khách</small><span>quán có chỗ đậu xe hơi ko</span></li><li class="osw-m a"><small>✦ AI trả lời</small><span>Dạ chỗ đậu xe hơi thì em hỏi lại quán rồi báo anh/chị liền nha</span></li><li class="osw-m s"><small>Nhân viên</small><span>Dạ có chị ơi, bãi xe ngay cạnh quán, bảo vệ sẽ hướng dẫn chị ạ</span></li></ol>
-          <div class="osw-type" aria-hidden="true"><span>Nhập tin nhắn…</span><i>➤</i></div></div>
-        <div class="osw-ai"><h3>Chưa biết thì hỏi quán, không bịa</h3><div class="osw-s">Quán trả lời một lần, AI ghi nhớ để trả lời khách sau.</div>
-          <div class="osw-sum"><strong><i aria-hidden="true">✦</i> AI tóm tắt khách</strong><dl><div><dt>Khách hỏi</dt><dd>Chỗ đậu xe hơi</dd></div><div><dt>Quán trả lời</dt><dd>Có bãi xe cạnh quán</dd></div></dl><div class="osw-next"><small>Việc tiếp theo</small>Đã lưu. Lần sau AI tự trả lời câu này.</div></div></div>
-      </article>
+  </div>
+</div></section>
+<section class="dark demo-section" id="tinh-thu"><div class="w">
+  <header class="showcase-heading demo-heading" data-reveal="up">
+    <div><h2>ChatOS xử lý thế nào?</h2></div>
+    <p>Từ tin nhắn đến tác vụ được ghi nhận. Mô phỏng, không gửi dữ liệu thật.</p>
+  </header>
+  <div class="demo-shell" id="demo-shell" data-scenario="order" data-reveal="media">
+    <fieldset class="demo-choices" data-motion-scene="demo-tags">
+      <legend class="sr">Chọn tình huống minh họa</legend>
+      <div class="demo-tags">
+        <label><input type="radio" name="demo-scene" value="order" checked><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 6h14l1 14H4L5 6ZM9 6V3h6v3M8 11h8"/></svg>Đặt món</span></label>
+        <label><input type="radio" name="demo-scene" value="table"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M8 15h8"/></svg>Đặt bàn</span></label>
+        <label><input type="radio" name="demo-scene" value="menu"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg>Hỏi thực đơn</span></label>
+      </div>
+    </fieldset>
+    <div class="demo-stage" data-motion-scene="demo-stage">
+      <div class="demo-chat">
+        
+        <div class="demo-bubble demo-customer" id="demo-customer"><small>Khách hàng</small><p id="demo-message">Mình đặt 2 phần cơm gà nhé!</p></div>
+        <div class="demo-bubble demo-ai" id="demo-ai"><small><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 2 14.5 9.5 22 12 14.5 14.5 12 22 9.5 14.5 2 12 9.5 9.5 12 2Z"/></svg>ChatOS · Gợi ý<span class="demo-typing" id="demo-typing" aria-hidden="true"><i></i><i></i><i></i></span></small><p id="demo-reply">Dạ, mình dùng tại quán hay giao ạ?</p></div>
+      </div>
+      <div class="demo-connection" aria-hidden="true"><span>✦</span></div>
+      <div class="demo-task">
+        
+        <div class="demo-action-card" id="demo-action-card">
+          <div class="demo-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="16" rx="2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M8 13l3 3 5-6"/></svg></div>
+          <h4 id="demo-task-title">Ghi nhận đơn gọi món</h4><p id="demo-task-detail">2 phần cơm gà · Chờ chọn hình thức</p>
+          <span class="demo-status" id="demo-status">Chờ xác nhận</span>
+        </div>
+        <p class="demo-human">Nhân viên xác nhận trước khi gửi.</p>
+      </div>
     </div>
-</div><small class="duo-ex">Tên khách, đoạn chat và giá món là ví dụ minh họa.</small></div></section>
+  </div>
+</div></section>
 </main>
 
 <!-- ==================== 3. END ==================== -->
 <footer class="part part-end" id="end"><i class="part-bg" aria-hidden="true"></i>
-<section class="dark" id="bat-dau"><div class="w"><h2>Đăng ký dùng thử ChatOS</h2><p>Để lại thông tin quán, Your Hearths sẽ liên hệ với bạn.</p>
-<div class="dk" id="dk">
-  <div class="dk-ben"><img src="img/chatos-icon.png" width="64" height="64" alt=""><h3>Bạn sẽ thử được gì?</h3>
-    <ul><li><b>Một hộp thư chung</b>Messenger, Instagram, Zalo và chat web</li><li><b>AI trả lời khách</b>Hiểu chữ tắt, tin thoại và khách nước ngoài</li><li><b>Đơn và đặt bàn gọn gàng</b>AI điền sẵn, nhân viên xem lại rồi gửi mã VietQR</li></ul></div>
-  <form class="dk-form" id="dk-form" novalidate>
-      <div class="dk-o"><label for="dk-ten">Họ và tên</label><input id="dk-ten" name="Họ và tên" type="text" autocomplete="name" maxlength="80" required aria-describedby="dk-ten-loi"><em id="dk-ten-loi" hidden></em></div>
-      <div class="dk-o"><label for="dk-sdt">Số điện thoại</label><input id="dk-sdt" name="Số điện thoại" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" required aria-describedby="dk-sdt-loi"><em id="dk-sdt-loi" hidden></em></div>
-      <div class="dk-o"><label for="dk-email">Email</label><input id="dk-email" name="Email" type="email" autocomplete="email" maxlength="120" required aria-describedby="dk-email-loi"><em id="dk-email-loi" hidden></em></div>
-      <div class="dk-o"><label for="dk-quan">Tên quán</label><input id="dk-quan" name="Tên quán" type="text" autocomplete="organization" maxlength="100" required aria-describedby="dk-quan-loi"><em id="dk-quan-loi" hidden></em></div>
-      <div class="dk-o rong"><label for="dk-dc">Địa chỉ quán</label><input id="dk-dc" name="Địa chỉ quán" type="text" autocomplete="street-address" maxlength="200" required aria-describedby="dk-dc-loi"><em id="dk-dc-loi" hidden></em></div>
-      <fieldset class="dk-o rong" aria-describedby="dk-kenh-loi"><legend>Quán đang nhận tin nhắn ở đâu?</legend><div class="dk-kenh"><label><input type="checkbox" name="Kênh" value="Messenger"><span>Messenger</span></label><label><input type="checkbox" name="Kênh" value="Instagram"><span>Instagram</span></label><label><input type="checkbox" name="Kênh" value="Zalo"><span>Zalo</span></label><label><input type="checkbox" name="Kênh" value="Website"><span>Website</span></label><label><input type="checkbox" name="Kênh" value="Chưa có"><span>Chưa có</span></label></div><em id="dk-kenh-loi" hidden></em></fieldset>
-      <div class="dk-o rong"><label for="dk-ghi">Bạn cần hỗ trợ gì? <small>(không bắt buộc)</small></label><textarea id="dk-ghi" name="Lời nhắn" rows="3" maxlength="1000"></textarea></div>
-      <input class="dk-bay" type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true">
-      <div class="dk-cuoi rong"><button class="btn" type="submit">Gửi đăng ký</button><small>Thông tin được gửi tới email của Your Hearths qua dịch vụ FormSubmit, chỉ dùng để liên hệ với bạn.</small></div>
-      <div class="dk-bao rong" role="status" tabindex="-1" hidden></div>
-  </form>
-  <div class="dk-xong" tabindex="-1" hidden><i aria-hidden="true">✓</i><h3>Đã gửi đăng ký</h3><span></span><button type="button">Gửi đăng ký khác</button></div>
-</div></div></section>
-<div class="foot"><a class="foot-name" href="#top">Your Hearths</a><div class="foot-links"><a href="#chatos">ChatOS</a><a href="#bat-dau">Đăng ký dùng thử</a></div><small>© 2026 Your Hearths</small></div>
+<div class="ft" id="bat-dau" data-motion-scene="footer"><div class="w" data-reveal="up"><h2>Bếp đỏ lửa,<br>khách không phải chờ.</h2><p>Một hệ công cụ được tạo ra để công việc trong quán vận hành nhịp nhàng hơn.</p><a class="btn" href="#tinh-thu">Thử demo ChatOS</a>
+<div class="ft-row"><b>Your Hearths</b><a href="#chatos">Bốn công cụ</a><a href="#tinh-nang">Tính năng ChatOS</a><a href="#tinh-thu">Trải nghiệm ChatOS</a><a href="#top">Lên đầu trang ↑</a></div><div class="footer-meta"><small>© 2026 Your Hearths</small><button id="motion-control" class="footer-motion" type="button" aria-pressed="false" hidden>Giảm chuyển động</button></div></div></div>
 </footer>
+
+<script src="js/motion.js"></script>
 <script src="js/main.js"></script>
-<script src="js/dang-ky.js"></script>
+<script src="js/continuous.js"></script>
+<script src="js/preview-loop.js"></script>
+<script src="js/them.js"></script>
+<script src="js/demo.js"></script>
 </body></html>

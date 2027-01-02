@@ -1,35 +1,26 @@
-const $=s=>document.querySelector(s),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const $=s=>document.querySelector(s);
+const YHM=window.YHMotion;
+const motionPref=matchMedia('(prefers-reduced-motion: reduce)');
+const budget=()=>YHM?.profile()||{tier:motionPref.matches?'static':'balanced',fps:30,strands:260,dpr:1.2,pixels:1050000,veil:10};
+const introReady=YHM?.ready||Promise.resolve();
 
-/* Cửa sổ ChatOS: lần lượt mở từng khách, tin nhắn hiện theo trình tự rồi tới phần AI tóm tắt.
-   Bấm vào một khách thì dừng tự chuyển và chỉ chạy đoạn chat của khách đó. */
-(()=>{
-  const box=$('#osw'),tabs=[...box.querySelectorAll('[role=tab]')],pans=[...box.querySelectorAll('.osw-p')],btn=$('#osw-play');
-  let at=0,auto=!still,seen=false,timers=[];
-  const wait=(f,ms)=>timers.push(setTimeout(f,ms)),stop=()=>{timers.forEach(clearTimeout);timers=[]};
-  function show(i,play){
-    stop();at=i;
-    tabs.forEach((t,k)=>{t.setAttribute('aria-selected',k===i);t.tabIndex=k===i?0:-1});
-    pans.forEach((p,k)=>p.classList.toggle('on',k===i));
-    const list=tabs[i].parentNode;if(list.scrollWidth>list.clientWidth)list.scrollTo({left:tabs[i].offsetLeft-16,behavior:still?'auto':'smooth'});
-    const steps=[...pans[i].querySelectorAll('.osw-m,.osw-sum dl>div,.osw-next')];
-    steps.forEach(s=>s.classList.toggle('wait',play&&!still));
-    if(!play||still)return;
-    let ms=350;for(const s of steps){wait(()=>s.classList.remove('wait'),ms);ms+=s.classList.contains('osw-m')?950:300}
-    if(auto)wait(()=>show((i+1)%tabs.length,true),ms+3800);
-  }
-  const label=()=>{btn.textContent=auto?'Tạm dừng':'Tự chạy'};
-  btn.hidden=still;label();
-  btn.addEventListener('click',()=>{auto=!auto;label();if(auto)show((at+1)%tabs.length,true);else show(at,false)});
-  tabs.forEach((t,i)=>{
-    t.addEventListener('click',()=>{auto=false;label();show(i,true)});
-    t.addEventListener('keydown',e=>{
-      const d={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[e.key];if(!d)return;
-      e.preventDefault();const n=(i+d+tabs.length)%tabs.length;auto=false;label();show(n,true);tabs[n].focus({preventScroll:true});
-    });
+/* Start canon only after the logo intro finishes at its navbar position. */
+introReady.then(()=>{
+  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(reduced)return;
+  let index=0;
+  document.querySelectorAll('.hero h1 [data-canon]').forEach(el=>{
+    const text=el.textContent||'';
+    el.innerHTML=[...text].map(char=>{
+      if(char===' ')return ' ';
+      const span=document.createElement('span');
+      span.className='canon-char';
+      span.style.setProperty('--canon-i',String(index++));
+      span.textContent=char;
+      return span.outerHTML;
+    }).join('');
   });
-  // Chỉ chạy khi đang nhìn thấy; ra khỏi màn hình thì dừng, quay lại thì chạy tiếp khách đang mở
-  new IntersectionObserver(([e])=>{if(e.isIntersecting===seen)return;seen=e.isIntersecting;if(!seen)stop();else show(at,auto)},{threshold:.2}).observe(box);
-})();
+});
 
 /* Dòng chảy ánh sáng 3D (WebGL2) chạy suốt trang.
    Mỗi sợi là một đường cong trong không gian: t<0 lao từ xa phía trên về điểm lửa ở hero,
@@ -37,10 +28,19 @@ const $=s=>document.querySelector(s),still=matchMedia('(prefers-reduced-motion:r
    lần cuối tụ lại dưới form đăng ký cuối trang.
    Canvas cố định theo màn hình; mỗi khung hình chỉ vẽ đoạn đang nhìn thấy. */
 (()=>{
-  const cv=$('#page-flow'),hero=$('.hero'),panel=$('#ai-stage'),cta=$('#hero-cta'),endBtn=$('#dk');
-  const gl=cv.getContext('webgl2',{alpha:true,premultipliedAlpha:true,antialias:false,powerPreference:'high-performance'});
+  const cv=$('#page-flow'),hero=$('.hero'),panel=$('#ai-stage'),cta=$('#hero-cta'),endBtn=$('#bat-dau .btn');
+  let booted=false,bootPending=false;
+  function boot(){
+    bootPending=false;
+    if(booted||budget().tier==='static'||document.hidden)return;
+    booted=true;
+    try{start()}catch(err){cv.hidden=true;console.warn('Your Hearths: CSS background fallback',err)}
+  }
+  function start(){
+  let gl;
+  try{gl=cv.getContext('webgl2',{alpha:true,premultipliedAlpha:true,antialias:false,powerPreference:'low-power'})}catch{return}
   if(!gl)return; // không có WebGL2: trang vẫn dùng nền màu sẵn có
-  const N=128,KN=8,SEG=230,MAX=820,DROP=.8, // DROP: số đơn vị đi xuống ứng với t=1
+  const N=128,KN=8,SEG=184,MAX=640,DROP=.8, // DROP: số đơn vị đi xuống ứng với t=1
     GAP=2.4,PACE=.26; // luồng sáng: khoảng cách giữa hai luồng và tốc độ chạy (đơn vị t, t mỗi giây)
   // Màu logo theo vị trí dọc trang: xanh dương, xanh ngọc, xanh lá, vàng rồi quay về. uTime đẩy cả dải đổi màu chậm
   const HUE=`
@@ -196,8 +196,14 @@ const $=s=>document.querySelector(s),still=matchMedia('(prefers-reduced-motion:r
   }`;
   function program(vs,fs){
     const p=gl.createProgram();
-    for(const [type,src] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)&&!gl.isContextLost())console.error(gl.getShaderInfoLog(s));gl.attachShader(p,s)}
-    gl.linkProgram(p);const u={};return{p,u:n=>n in u?u[n]:u[n]=gl.getUniformLocation(p,n)};
+    for(const [type,src] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){
+      const shader=gl.createShader(type);gl.shaderSource(shader,src);gl.compileShader(shader);
+      if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)){const message=gl.getShaderInfoLog(shader);gl.deleteShader(shader);gl.deleteProgram(p);throw new Error(message||'WebGL shader unavailable')}
+      gl.attachShader(p,shader);gl.deleteShader(shader);
+    }
+    gl.linkProgram(p);
+    if(!gl.getProgramParameter(p,gl.LINK_STATUS)){const message=gl.getProgramInfoLog(p);gl.deleteProgram(p);throw new Error(message||'WebGL link failure')}
+    const u={};return{p,u:n=>n in u?u[n]:u[n]=gl.getUniformLocation(p,n)};
   }
   let strands,dots,glow,vao;
   // Bộ số ngẫu nhiên cố định để mỗi lần tải trang trông như nhau
@@ -219,6 +225,14 @@ const $=s=>document.querySelector(s),still=matchMedia('(prefers-reduced-motion:r
     gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
   }
   let W=0,H=0,dpr=1,core=[0,0],tail=[0,0],unit=1,reach=1,tEnd=1,count=MAX,time=6,last=0,raf=0;
+  let quality=budget(),adaptiveBalanced=false,adaptiveStatic=false,slowFrames=0,measureRaf=0,lost=false,broken=false;
+  const getQuality=()=>{
+    const requested=budget();
+    return requested.tier==='static'||adaptiveStatic?YHM?.budgets.static||{...requested,tier:'static',fps:0}:adaptiveBalanced&&requested.tier==='cinematic'?YHM?.budgets.balanced||requested:requested;
+  };
+  const canDraw=()=>!broken&&!lost&&!document.hidden&&quality.tier!=='static';
+  function stop(){if(raf)cancelAnimationFrame(raf);raf=0;last=0}
+  function scheduleMeasure(){if(!measureRaf&&canDraw())measureRaf=requestAnimationFrame(()=>{measureRaf=0;if(canDraw())size()})}
   const waveX=new Float32Array(N),knotT=new Float32Array(KN);let fires=[]; // fires: vị trí [x,y] trên trang của các điểm lửa ở mép
   const ss=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)};
   // Hoành độ trục dải sáng tại t>0 (px), cùng công thức axis() trong shader
@@ -231,17 +245,17 @@ const $=s=>document.querySelector(s),still=matchMedia('(prefers-reduced-motion:r
   function size(){
     const box=e=>{const r=e.getBoundingClientRect();return{l:r.left,r:r.right,t:r.top+scrollY,b:r.bottom+scrollY,h:r.height}};
     const p=box(panel),b=box(cta),e=box(endBtn),phone=innerWidth<=600,one=innerWidth<1024;
-    W=document.documentElement.clientWidth;H=innerHeight;dpr=Math.min(devicePixelRatio||1,phone?1.5:2,Math.sqrt(4.2e6/(W*H)));
+    W=document.documentElement.clientWidth;H=innerHeight;if(!W||!H)return;dpr=Math.min(devicePixelRatio||1,quality.dpr,Math.sqrt(quality.pixels/(W*H)));
     const cw=Math.round(W*dpr),ch=Math.round(H*dpr);if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch}
     core=[one?(phone?W*.13:p.l-34):p.l-Math.min(84,(p.l-b.r)*.55),one?(phone?p.t-58:p.t+p.h*.3):p.t+p.h*.7];
     tail=[(e.l+e.r)/2,e.b+(phone?30:46)];
     unit=phone?620:Math.min(hero.offsetHeight,1100)*.82;reach=Math.max(.75,(W-core[0])/unit*.95);
-    const len=tail[1]-core[1];tEnd=len/unit/DROP;count=phone?320:one?520:MAX;
+    const len=Math.max(1,tail[1]-core[1]);tEnd=len/unit/DROP;count=Math.min(MAX,quality.strands);
     // Một dải liền lượn qua lại, lần lượt chạm mép phải rồi mép trái, lượt cuối ở mép phải trước khi về điểm lửa cuối trang
     const q=box($('#chatos')),t2=box($('#chatos h2')),z=box($('#bat-dau')),y1=z.t+z.h*.34;
     const edge=Math.max(20,W*.024),way=[[core[1],core[0]]];
     // Phải ở đầu phần thân, trái ngay trên tiêu đề (dải lụa trải hết bề ngang ở khoảng trống), rồi lượn tiếp tới phần end
-    const y0=q.t+(phone?20:36),y2=t2.t-(phone?44:62);
+    const y0=q.t+20,y2=Math.max(y0+28,t2.t-32);
     let n=Math.max(1,Math.round((y1-y2)/Math.max(1000,W*.78)));n=Math.min(KN-3,n+1-n%2);
     way.push([y0,W-edge],[y2,edge]);
     for(let i=1;i<=n;i++)way.push([y2+(y1-y2)*i/n,i%2?W-edge:edge]);
@@ -258,13 +272,13 @@ const $=s=>document.querySelector(s),still=matchMedia('(prefers-reduced-motion:r
     draw();
   }
   function draw(){
-    if(gl.isContextLost())return;
+    if(!canDraw()||gl.isContextLost())return;
     gl.viewport(0,0,cv.width,cv.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.bindVertexArray(vao);
     const yaw=.196,pitch=.090; // góc nhìn cố định, không theo chuột
     // Đoạn t đang nhìn thấy; bước lấy mẫu cố định theo trang để sợi không rung khi cuộn
     const pad=unit*.4,top=(scrollY-pad-core[1])/unit/DROP,span=1.2+(H+2*pad)/unit/DROP,step=span/SEG;
     const a=top<0?-1.2:Math.floor(top/step)*step;
-    const lit=still?0:1,run=(time*PACE)%GAP,flare=t=>{const d=(((run-.08-t)%GAP)+GAP)%GAP;return lit*Math.exp(-d*2.6)*ss(0,.12,d)};
+    const lit=1,run=(time*PACE)%GAP,flare=t=>{const d=(((run-.08-t)%GAP)+GAP)%GAP;return lit*Math.exp(-d*2.6)*ss(0,.12,d)};
     const px=(q)=>[q[0]*dpr,(H-(q[1]-scrollY))*dpr];
     for(const g of [glow,strands,dots]){
       const u=(n,v)=>gl.uniform1f(g.u(n),v);
@@ -279,24 +293,55 @@ const $=s=>document.querySelector(s),still=matchMedia('(prefers-reduced-motion:r
         gl.uniform4fv(g.u('uHead[0]'),heads)}
       if(g===glow)gl.drawArrays(gl.TRIANGLES,0,3);
       else if(g===strands){
-        u('uVeil',1);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,(SEG+1)*2,innerWidth<=600?14:26);
+        u('uVeil',1);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,(SEG+1)*2,quality.veil);
         u('uVeil',0);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,(SEG+1)*2,count);
       }
       else gl.drawArraysInstanced(gl.POINTS,0,1,Math.round(count*.34));
     }
   }
   function frame(now){
-    raf=0;const dt=last?Math.min(now-last,50)/1000:0;last=now;time+=dt;
-    draw();run();
+    raf=0;if(!canDraw())return;
+    const elapsed=last?now-last:1000/quality.fps;
+    if(last&&elapsed+1<1000/quality.fps){run();return}
+    // Sustained missed frames lower the budget once per session; no oscillation.
+    const slow=quality.tier==='cinematic'?elapsed>28:elapsed>65;
+    slowFrames=slow?slowFrames+1:Math.max(0,slowFrames-1);
+    if(slowFrames>=12){
+      if(quality.tier==='cinematic')adaptiveBalanced=true;else adaptiveStatic=true;
+      slowFrames=0;syncQuality();return;
+    }
+    time+=Math.min(elapsed,100)/1000;last=now;draw();run();
   }
-  function run(){if(!still&&!document.hidden){if(!raf)raf=requestAnimationFrame(frame)}else last=0}
-  init();size();
-  new ResizeObserver(size).observe(document.body);addEventListener('resize',size,{passive:true});document.fonts?.ready.then(size);
-  document.addEventListener('visibilitychange',run);
-  if(still)addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})},{passive:true});
-  cv.addEventListener('webglcontextlost',e=>e.preventDefault());
-  cv.addEventListener('webglcontextrestored',()=>{init();size();run()});
+  function run(){if(canDraw()){if(!raf)raf=requestAnimationFrame(frame)}else stop()}
+  function syncQuality(){
+    const next=getQuality(),changed=quality.tier!==next.tier;quality=next;
+    if(quality.tier==='static'||lost||broken){cv.hidden=true;stop();return}
+    cv.hidden=false;
+    if(changed){stop();size()}
+    run();
+  }
+  init();cv.hidden=false;size();
+  if('ResizeObserver' in window)new ResizeObserver(scheduleMeasure).observe(document.body);
+  addEventListener('resize',scheduleMeasure,{passive:true});document.fonts?.ready.then(scheduleMeasure);
+  document.querySelector('.hero .w')?.addEventListener('animationend',scheduleMeasure,{once:true});
+  YHM?.subscribe(syncQuality);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else {syncQuality();scheduleMeasure()}});
+  cv.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;cv.hidden=true;stop()});
+  cv.addEventListener('webglcontextrestored',()=>{
+    lost=false;
+    try{init();syncQuality();if(canDraw())size()}catch(err){broken=true;cv.hidden=true;stop();console.warn('Your Hearths: WebGL restore fallback',err)}
+  });
   run();
+  }
+  // Defer shader compilation so it cannot block the opening flip.
+  introReady.then(()=>{
+    const begin=()=>{
+      if(booted||bootPending||budget().tier==='static'||document.hidden)return;
+      bootPending=true;
+      if(typeof requestIdleCallback==='function')requestIdleCallback(boot,{timeout:700});else setTimeout(boot,60);
+    };
+    begin();YHM?.subscribe(begin);document.addEventListener('visibilitychange',()=>{if(!document.hidden)begin()});
+  });
 })();
 
 /* Đầu trang: điện thoại 3D trình chiếu 11 bước, từ lúc khách nhắn giờ cao điểm tới lúc xong việc. Con trỏ chuột 3D tự đi tới từng mục rồi bấm;
@@ -304,10 +349,15 @@ const $=s=>document.querySelector(s),still=matchMedia('(prefers-reduced-motion:r
    xếp dần cạnh điện thoại, hết bước thì xoay đi và bị xoá. */
 (()=>{
   const MOVE=720,HOLD=2100,OUT=1000; // ms: chuột đi tới một mục, chờ đọc ở cuối bước, dòng giới thiệu xoay đi
-  const pv=$('#pv'),phone=$('#pv-phone'),fly=$('#pv-fly'),mouse=$('#pv-mouse'),play=$('#pv-play'),aiBtn=phone.querySelector('.pv-ai');
+  const pv=$('#pv'),phone=$('#pv-phone'),fly=$('#pv-fly'),mouse=$('#pv-mouse'),play=$('#pv-play'),aiBtn=phone.querySelector('.pv-ai'),stage=$('#ai-stage');
+  const noMotion=()=>budget().tier==='static'||!('IntersectionObserver' in window)||!YHM?.canAnimate;
+  let still=noMotion();
+  const compact=()=>stage.dataset.noteLayout==='stacked';
+  function layoutNotes(){stage.dataset.noteLayout=YHM?.noteLayout(stage.clientWidth,pv.offsetWidth)||((stage.clientWidth-pv.offsetWidth)/2>=164?'side':'stacked')}
+  layoutNotes();
   const screens=[...phone.querySelectorAll('.pv-s')],tabs=[...phone.querySelectorAll('.pv-tabs i')];
   const LOCK=0,FORM=3,END=screens.length-1; // mỗi màn tự khai trong HTML: data-view, data-tab, data-ai (bấm Tích hợp trước), data-auto (AI tự điền, không cần chuột)
-  let now=0,timer=0,queue=[],left=0,t0=0,seen=false,paused=still,live=[],side={};
+  let now=0,timer=0,queue=[],left=0,t0=0,seen=false,paused=false,live=[],side={},initialized=false,ready=false;
   // Vị trí trong điện thoại theo bố cục, không lệ thuộc màn hình đang trượt
   const spot=(e,fx=.5,fy=.5)=>{let x=e.offsetWidth*fx,y=e.offsetHeight*fy;for(let n=e;n&&n!==phone;n=n.offsetParent){x+=n.offsetLeft;y+=n.offsetTop}return[x+phone.clientLeft,y+phone.clientTop]};
   const keep=a=>{live.push(a);return a};
@@ -351,7 +401,7 @@ const $=s=>document.querySelector(s),still=matchMedia('(prefers-reduced-motion:r
   /* --- thân máy: nghiêng nhẹ về phía con trỏ, lún khi bấm, lắc nhẹ khi sang bước, rồi về thẳng --- */
   const rig=$('#pv-rig'),glass=phone.querySelector('.pv-glass'),body=$('#pv-body');
   body.innerHTML=Array.from({length:11},(_,k)=>`<i style="transform:translateZ(${(k-10)*2.4-1}px)"></i>`).join('')+[[-9,118,26],[-9,168,46],[-9,224,46]].map(([l,t,h])=>`<u style="left:${l}px;top:${t}px;height:${h}px;transform:translateZ(-13px)"></u>`).join('')+'<u style="right:-9px;top:178px;height:72px;transform:translateZ(-13px)"></u>';
-  const tilt=[0,0],vel=[0,0],aim=[0,0],eye=[0,0];let rise=still?1:0,raf=0,last=0;
+  const tilt=[0,0],vel=[0,0],aim=[0,0],eye=[0,0];let rise=1,raf=0,last=0;
   function sway(t){
     raf=0;const was=last,dt=last?Math.min(t-last,40)/1000:0;last=t;rise=Math.min(1,rise+(dt?Math.min(t-was,250)/1800:0));
     for(const i of [0,1]){vel[i]+=((aim[i]+eye[i]-tilt[i])*38-vel[i]*7.5)*dt;tilt[i]+=vel[i]*dt}
@@ -359,36 +409,34 @@ const $=s=>document.querySelector(s),still=matchMedia('(prefers-reduced-motion:r
     rig.style.transform=`translate3d(0,${(q*90).toFixed(2)}px,${(-q*320).toFixed(2)}px) rotateX(${rx.toFixed(3)}deg) rotateY(${ry.toFixed(3)}deg)`;
     rig.style.opacity=Math.min(1,rise*3);
     glass.style.transform=`translateX(${(ry*2.1-rx*.8).toFixed(2)}%)`;
-    if(seen&&!paused)raf=requestAnimationFrame(sway);else last=0;
+    const unsettled=tilt.some((v,i)=>Math.abs(aim[i]+eye[i]-v)>.02||Math.abs(vel[i])>.02);
+    if(ready&&seen&&!paused&&!still&&!document.hidden&&unsettled)raf=requestAnimationFrame(sway);else last=0;
   }
-  const lean=()=>{const k=innerWidth<=600?.7:1;aim[0]=-(at[1]/phone.offsetHeight-.5)*11*k;aim[1]=(at[0]/phone.offsetWidth-.5)*17*k};
-  if(!still){
-    rig.style.opacity=0;
-    addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){eye[0]=-(e.clientY/innerHeight-.5)*5;eye[1]=(e.clientX/innerWidth-.5)*8}},{passive:true});
-  }
+  const lean=()=>{const k=compact()?.7:1;aim[0]=-(at[1]/phone.offsetHeight-.5)*11*k;aim[1]=(at[0]/phone.offsetWidth-.5)*17*k};
+  rig.style.opacity=1;
+  addEventListener('pointermove',e=>{if(!still&&budget().tier==='cinematic'&&seen&&e.pointerType==='mouse'){eye[0]=-(e.clientY/innerHeight-.5)*5;eye[1]=(e.clientX/innerWidth-.5)*8;if(ready&&!paused&&!document.hidden&&!raf)raf=requestAnimationFrame(sway)}},{passive:true});
 
   /* --- dòng giới thiệu: i là thứ tự trong bước, ms là thời gian còn lại tới lúc phải biến mất --- */
   function note(src,i,ms){
-    const W=pv.offsetWidth,H=pv.offsetHeight,small=innerWidth<=600,room=($('#ai-stage').offsetWidth-W)/2,w=small?250:Math.min(224,room-16);
+    const W=pv.offsetWidth,H=pv.offsetHeight,small=compact(),room=(stage.clientWidth-W)/2,w=small?Math.min(272,W,stage.clientWidth-12):Math.min(224,room-32);
     if(i>=(small?2:3))return;
     const [title,text]=src.dataset.say.split('|'),n=document.createElement('div'),B=document.createElement('b'),T=document.createElement('span');
     n.className='pv-note';B.textContent=title;T.textContent=text;n.append(B,T);n.style.width=w+'px';fly.append(n);
     const h=n.offsetHeight,[sx,sy]=spot(src),right=(i+now)%2===0,s=right?1:-1,k=right?'r':'l';
     let x,y;
-    if(small){x=(W-w)/2;y=i?H+14:-h-14}
+    if(small){x=(W-w)/2;y=i?H+58:-h-14}
     else{x=right?W+16:-w-16;y=Math.max((side[k]??-1e3)+18,Math.min(H-h-10,Math.max(10,sy-h/2)));side[k]=y+h}
     n.style.left=x+'px';n.style.top=y+'px';
     const dx=sx-x-w/2,dy=sy-y-h/2,ry=small?0:-s*16,rx=small?(i?-14:14):0,up=small?(i?1:-1):0;
     const to=(X,Y,Z,RX,RY,S)=>`translate3d(${X}px,${Y}px,${Z}px) rotateX(${RX}deg) rotateY(${RY}deg) scale(${S})`;
     if(still){n.style.transform=to(0,0,0,0,ry/2,1);return}
-    const full='inset(-60px -60px -60px -60px)',gone=small?'inset(-60px 100% -60px -60px)':right?'inset(-60px -60px -60px 100%)':'inset(-60px 100% -60px -60px)',all=ms+OUT*.5;
+    const all=Math.max(1600,ms+OUT*.5),enter=Math.min(.55,880/all),leave=Math.max(enter+.06,1-Math.min(.26,OUT/all));
     keep(n.animate([
-      {offset:0,opacity:0,transform:to(dx,dy,0,0,0,.35),clipPath:full,filter:'blur(0)',easing:'cubic-bezier(.3,0,.5,1)'},
-      {offset:220/all,opacity:1,transform:to(dx,dy,90,0,s*10,.6),clipPath:full,filter:'blur(0)',easing:'cubic-bezier(.2,.75,.25,1)'},
-      {offset:1050/all,opacity:1,transform:to(0,0,30,rx,ry,1),clipPath:full,filter:'blur(0)',easing:'linear'},
-      {offset:1-OUT/all,opacity:1,transform:to(s*(small?0:5),up*3,48,rx*.5,ry*.55,1),clipPath:full,filter:'blur(0)',easing:'cubic-bezier(.5,0,.8,.4)'},
-      {offset:1,opacity:0,transform:to(small?0:s*70,up*40-20,-320,small?-up*50:0,small?0:s*68,.9),clipPath:gone,filter:'blur(5px)'}
-    ],{duration:all,fill:'both'})).onfinish=()=>n.remove();
+      {offset:0,opacity:0,transform:to(dx,dy,0,0,0,.48)},
+      {offset:enter,opacity:1,transform:to(0,0,24,rx,ry,1)},
+      {offset:leave,opacity:1,transform:to(0,0,24,rx,ry,1)},
+      {offset:1,opacity:0,transform:to(small?0:s*20,up*16-8,-40,0,0,.97)}
+    ],{duration:all,easing:'cubic-bezier(.22,1,.36,1)',fill:'both'})).onfinish=()=>n.remove();
   }
 
   /* --- xe giao hàng: toạ độ theo bản đồ 350 × 300 --- */
@@ -408,7 +456,7 @@ const $=s=>document.querySelector(s),still=matchMedia('(prefers-reduced-motion:r
   /* --- kịch bản một bước: hàng đợi [chờ bao lâu, làm gì] --- */
   function show(n){
     const s=screens[n],o=s.dataset,first=n===LOCK;
-    now=n;phone.dataset.view=o.view;if(n)vel[1]-=55;side={};live=live.filter(a=>a.playState!=='finished');aim[0]=aim[1]=0;
+    initialized=true;now=n;phone.dataset.view=o.view;if(n&&!still)vel[1]-=55;side={};live=live.filter(a=>a.playState!=='finished');aim[0]=aim[1]=0;
     if(o.who)[$('#pv-who').textContent,$('#pv-ch').textContent]=o.who.split('|');
     [aiBtn,...s.querySelectorAll('.go')].forEach(e=>e.classList.remove('go','busy'));
     screens.forEach((e,k)=>{e.classList.toggle('on',k===n);e.classList.toggle('past',k<n)});
@@ -416,6 +464,7 @@ const $=s=>document.querySelector(s),still=matchMedia('(prefers-reduced-motion:r
     if(s.contains(bike))parkBike();
     const stops=[...s.querySelectorAll('.fill,.mk,.pick,[data-say],[data-tap]')];
     if(still){
+      queue=[];left=0;rig.style.opacity=1;rig.style.transform='none';glass.style.transform='none';
       stops.forEach(e=>e.classList.add('go'));[...s.querySelectorAll('[data-say]')].forEach((e,i)=>note(e,i,0));
       if(s.contains(bike)){bike.classList.add('full');bike.style.transform=stand([204,60],1);track.forEach(e=>e.classList.add('go'))}
       return;
@@ -439,27 +488,139 @@ const $=s=>document.querySelector(s),still=matchMedia('(prefers-reduced-motion:r
     add(first?1:n===END?2400:700,()=>{if(n===END)cur.classList.remove('on'),shade.style.opacity=0;show(next)});
     left=queue[0][0];
   }
+  function controlLabel(){
+    const label=still?'Xem bước tiếp theo':paused?'Tiếp tục minh họa':'Tạm dừng minh họa';
+    play.setAttribute('aria-label',label);play.querySelector('span').textContent=label;
+    pv.classList.toggle('paused',paused||still);pv.classList.toggle('manual',still);
+  }
   function run(){
-    clearTimeout(timer);const go=seen&&!paused;
+    clearTimeout(timer);const go=ready&&seen&&!paused&&!still&&!document.hidden;
+    pv.classList.toggle('is-playing',go);
     if(t0){left=Math.max(0,left-(performance.now()-t0));t0=0}
-    live.forEach(a=>{if(a.playState!=='finished')go?a.play():a.pause()});
+    live.forEach(a=>{if(a.playState!=='finished'&&a.playState!=='idle')go?a.play():a.pause()});
+    if(!go&&raf){cancelAnimationFrame(raf);raf=0;last=0}
     if(go&&!raf)raf=requestAnimationFrame(sway);
     if(go&&queue.length){t0=performance.now();timer=setTimeout(()=>{t0=0;const f=queue.shift()[1];left=queue.length?queue[0][0]:0;f();run()},left)}
   }
+  function resetStep(){
+    clearTimeout(timer);t0=0;live.forEach(a=>a.cancel());live=[];fly.textContent='';
+    mouse.querySelectorAll('.pv-ring').forEach(e=>e.remove());cur.classList.remove('on');shade.style.opacity=0;
+    if(initialized||ready)show(initialized?now:(still?FORM:LOCK));run();
+  }
   play.onclick=()=>{
-    if(still){fly.textContent='';show((now+1)%screens.length);return} // giảm chuyển động: mỗi lần bấm sang một bước
-    paused=!paused;pv.classList.toggle('paused',paused);play.setAttribute('aria-label',paused?'Chạy tiếp trình chiếu':'Tạm dừng trình chiếu');run();
+    if(still){fly.textContent='';show((now+1)%screens.length);return}
+    paused=!paused;controlLabel();run();
   };
-  if(still)play.setAttribute('aria-label','Xem bước tiếp theo');
-  // Đổi cỡ màn hình: vị trí cũ không còn đúng nên chạy lại bước đang mở
-  let width=innerWidth;addEventListener('resize',()=>{if(innerWidth===width)return;width=innerWidth;live.forEach(a=>a.cancel());live=[];fly.textContent='';mouse.querySelectorAll('.pv-ring').forEach(e=>e.remove());if(screens[now].classList.contains('on')){t0=0;show(now);if(!still)run()}});
-  const start=()=>{
-    if(still){show(FORM);return}
-    new IntersectionObserver(e=>{
-      const v=e[0].isIntersecting;if(v===seen)return;seen=v;
-      if(v&&!screens[now].classList.contains('on'))show(now);
-      run();
-    },{threshold:.2}).observe(phone);
-  };
-  document.fonts?document.fonts.ready.then(start):start();
+  controlLabel();
+  let width=innerWidth,resizeRaf=0;
+  addEventListener('resize',()=>{
+    if(width===innerWidth)return;width=innerWidth;
+    if(!resizeRaf)resizeRaf=requestAnimationFrame(()=>{resizeRaf=0;layoutNotes();resetStep()})
+  },{passive:true});
+  YHM?.subscribe(()=>{
+    const next=noMotion();if(next===still)return;
+    still=next;rise=1;tilt.fill(0);vel.fill(0);aim.fill(0);eye.fill(0);controlLabel();resetStep();
+  });
+  document.addEventListener('visibilitychange',run);
+  if('IntersectionObserver' in window)new IntersectionObserver(([e])=>{
+    seen=e.isIntersecting&&e.intersectionRatio>=.2;
+    if(ready&&seen&&!initialized)show(still?FORM:LOCK);
+    run();
+  },{threshold:.2}).observe(phone);
+  introReady.then(()=>{
+    ready=true;layoutNotes();
+    if(still||seen){if(!initialized)show(still?FORM:LOCK)}
+    run();
+  });
 })();
+
+/* Scroll reveal + progress bar (v4).
+   Observer one-shot: nội dung đã hiện sẽ không bị ẩn lại khi cuộn ngược lên.
+   Feature cards dùng delay tăng dần 100ms; chỉ animate transform/opacity. */
+(()=>{
+  const preference=window.matchMedia('(prefers-reduced-motion: reduce)');
+  const reduce=preference.matches;
+  const progress=document.querySelector('#scroll-progress span');
+  const revealItems=[...document.querySelectorAll('[data-reveal]')];
+
+  if(!reduce && 'IntersectionObserver' in window){
+    document.documentElement.classList.add('motion-ready');
+    const groups=new Map();
+    revealItems.forEach(el=>{
+      if(el.dataset.reveal==='card'){
+        const parent=el.parentElement;
+        const index=groups.get(parent)||0;
+        el.style.setProperty('--reveal-delay',`${index*100}ms`);
+        groups.set(parent,index+1);
+      }
+    });
+    const canonify=(el)=>{
+      if(el.dataset.canonized)return;
+      el.dataset.canonized='true';
+      let index=0;
+      const text=el.textContent||'';
+      el.innerHTML=[...text].map(char=>{
+        if(char===' ')return ' ';
+        const span=document.createElement('span');
+        span.className='canon-char';
+        span.style.setProperty('--canon-i',String(index++));
+        span.textContent=char;
+        return span.outerHTML;
+      }).join('');
+    };
+    const reveal=(el)=>{
+      el.classList.add('is-revealed');
+      if(el.dataset.reveal==='card'){
+        const done=e=>{
+          if(e.target!==el||!['transform','opacity'].includes(e.propertyName))return;
+          el.classList.add('reveal-settled');el.removeEventListener('transitionend',done);
+        };
+        el.addEventListener('transitionend',done);
+      }
+    };
+    const observer=new IntersectionObserver(entries=>{
+      entries.forEach(entry=>{
+        if(entry.isIntersecting&&(entry.intersectionRatio>=.18||(entry.boundingClientRect?.height>window.innerHeight*4&&entry.intersectionRatio>=.06))){
+          if(entry.target.matches('.tools-intro'))entry.target.querySelectorAll('[data-canon]').forEach(canonify);
+          reveal(entry.target);
+          observer.unobserve(entry.target);
+        }
+      });
+    },{threshold:[.06,.18],rootMargin:'0px 0px -3% 0px'});
+    revealItems.forEach(el=>{if(el.dataset.reveal==='hero')el.classList.add('is-revealed');else observer.observe(el)});
+    document.addEventListener('focusin',e=>{const el=e.target.closest?.('[data-reveal]');if(el){reveal(el);observer.unobserve(el)}});
+    const revealAll=()=>revealItems.forEach(el=>{el.classList.add('is-revealed');if(el.dataset.reveal==='card')el.classList.add('reveal-settled');observer.unobserve(el)});
+    preference.addEventListener?.('change',()=>{if(preference.matches)revealAll()});
+    window.YHMotion?.subscribe(p=>{if(p.tier==='static')revealAll()});
+  }else{
+    revealItems.forEach(el=>el.classList.add('is-revealed'));
+  }
+
+  // Progress is updated once per animation frame to avoid repeated layout work.
+  let scheduled=false;
+  const updateProgress=()=>{
+    scheduled=false;
+    if(!progress)return;
+    const root=document.documentElement;
+    const max=root.scrollHeight-window.innerHeight;
+    const ratio=max>0?Math.min(1,Math.max(0,window.scrollY/max)):0;
+    progress.style.transform=`scaleX(${ratio})`;
+  };
+  const navbar=document.querySelector('nav');
+  const measureNav=()=>{
+    if(navbar&&typeof getComputedStyle==='function'){
+      const sticky=getComputedStyle(navbar).position==='sticky';
+      document.documentElement.style.setProperty('--yh-nav-height',(sticky?navbar.offsetHeight+10:0)+'px');
+    }
+  };
+  measureNav();
+  const requestProgress=()=>{
+    if(!scheduled){scheduled=true;window.requestAnimationFrame(updateProgress);}
+  };
+  if(navbar&&'ResizeObserver' in window)new ResizeObserver(()=>{measureNav();requestProgress()}).observe(navbar);
+  if('ResizeObserver' in window)new ResizeObserver(()=>requestProgress()).observe(document.body);
+  window.addEventListener('scroll',requestProgress,{passive:true});
+  window.addEventListener('resize',()=>{measureNav();requestProgress()},{passive:true});
+  updateProgress();
+})();
+
